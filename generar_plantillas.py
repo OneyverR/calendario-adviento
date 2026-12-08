@@ -1,16 +1,16 @@
 """
 Generador de plantillas (dielines) para el Calendario de Adviento.
 
-Cada plantilla es una caja AUTO-TRABABLE (sin pegamento): paredes que se
-doblan y lenguetas que encajan en ranuras. Se exporta un SVG imprimible por
-elemento, con tres tipos de linea diferenciados por color:
+El troquel sigue el MISMO principio para la caja y para la tapa (solo cambia el
+tamano): una cruz con la BASE al centro, 4 paredes (lado 1..4), dos SOLAPAS DE
+TRABA (en lado 1 y lado 3) con orejas laterales, y GUSSETS en las esquinas con
+corte diagonal. Todo se dobla hacia el INTERIOR y traba sin pegamento.
 
-    - CORTE   (negro, solido)   -> se corta con tijera/bisturi
-    - DOBLEZ  (azul, punteado)  -> se marca y se dobla (no se corta)
-    - RANURA  (rojo, solido)    -> corte interno donde entra la lengueta
+Lineas por color:
+    - CORTE    (negro, solido)   -> se corta
+    - DOBLEZ   (azul, punteado)  -> se marca y se dobla (no se corta)
 
-Las MEDIDAS son PROVISIONALES y parametricas: cambia la seccion de
-"Configuracion" y vuelve a ejecutar el script para regenerar todo.
+Las MEDIDAS son PROVISIONALES y parametricas (seccion "Configuracion").
 
 Uso:
     python generar_plantillas.py
@@ -19,170 +19,220 @@ Uso:
 import os
 
 # --------------------------------------------------------------------------
-# Configuracion (PROVISIONAL - se afina despues)
+# Configuracion (PROVISIONAL)
 # --------------------------------------------------------------------------
-U = 45.0          # modulo base en mm (toda la rejilla es multiplo de esto)
-H_INT = 40.0      # alto de las paredes de las cajas internas
-H_BASE = 50.0     # alto de la base exterior
-H_LID = 30.0      # alto de la tapa exterior
-CLEARANCE = 3.0   # holgura para que la tapa calce sobre la base
+U = 45.0          # modulo base (mm)
+H_INT = 40.0      # alto de paredes de cajas internas
+H_BASE = 50.0     # alto base exterior
+H_LID = 30.0      # alto tapa exterior
+CLEARANCE = 3.0   # holgura tapa sobre base
 
-# --- Estilo de dibujo ---
-C_CUT = "#111111"     # corte
-C_FOLD = "#1C6FB0"    # doblez
-C_SLIT = "#D1452B"    # ranura
-C_GUIDE = "#C7B89C"   # guia del fondo (no se corta)
-C_TEXT = "#333333"
-
-SW_CUT = 0.4
-SW_FOLD = 0.3
-SW_SLIT = 0.5
-
-PAD = 14.0        # margen alrededor de la pieza
-TOP = 28.0        # espacio arriba para el titulo
-BOT = 20.0        # espacio abajo para la leyenda
-FS = 4.6          # tamano de fuente en mm
+# Estilo
+C_CUT = "#111111"; C_FOLD = "#1C6FB0"; C_HATCH = "#C9A24B"; C_TEXT = "#333333"; C_GUIDE = "#B9A98C"
+SW_CUT = 0.4; SW_FOLD = 0.3; SW_HATCH = 0.25
+PAD = 16.0; TOP = 26.0; BOT = 20.0; FS = 4.6
 
 OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "plantillas")
 
 
-# --------------------------------------------------------------------------
-# Utilidades de dibujo
-# --------------------------------------------------------------------------
-def _line(x1, y1, x2, y2, color, sw, dash=None):
-    d = f' stroke-dasharray="{dash}"' if dash else ""
-    return (f'<line x1="{x1:.2f}" y1="{y1:.2f}" x2="{x2:.2f}" y2="{y2:.2f}" '
-            f'stroke="{color}" stroke-width="{sw}" stroke-linecap="round"{d}/>')
+def _ln(a, b, c, d, color, sw, dash=None):
+    da = f' stroke-dasharray="{dash}"' if dash else ""
+    return (f'<line x1="{a:.2f}" y1="{b:.2f}" x2="{c:.2f}" y2="{d:.2f}" '
+            f'stroke="{color}" stroke-width="{sw}" stroke-linecap="round"{da}/>')
+
+
+def _txt(x, y, s, size=FS, color=C_TEXT, anchor="middle", rot=None):
+    tr = f' transform="rotate({rot} {x:.2f} {y:.2f})"' if rot is not None else ""
+    return (f'<text x="{x:.2f}" y="{y:.2f}" fill="{color}" font-size="{size}" '
+            f'text-anchor="{anchor}" font-family="sans-serif"{tr}>{s}</text>')
 
 
 def build_tray(titulo, subtitulo, W, D, H):
-    """Devuelve el SVG (texto) de una bandeja auto-trabable W x D x H (mm)."""
-    # Lenguetas de traba
-    tw = max(min(0.40 * H, 0.35 * min(W, D)), 8.0)   # ancho de lengueta
-    td = max(min(0.45 * H, 11.0), 6.0)               # vuelo de lengueta
+    """Troquel fiel al dibujo: base + 4 lados + 2 trabas con orejas + 4 gussets."""
+    Hf = round(0.72 * H, 2)              # alto de la solapa de traba
+    earW = max(10.0, round(0.30 * H, 2)) # ancho de oreja
+    g = H                                # lado del gusset (esquina)
 
-    # Coordenadas clave de la cruz (fondo + 4 paredes)
     x0, x1, x2, x3 = 0.0, H, H + W, 2 * H + W
-    y0, y1, y2, y3 = 0.0, H, H + D, 2 * H + D
-    net_w, net_h = x3, y3
+    ya, yb, yc = 0.0, Hf, Hf + H
+    yd, ye, yf = Hf + H + D, Hf + 2 * H + D, 2 * Hf + 2 * H + D
 
-    cuts, folds, slits = [], [], []
+    cuts, folds, hatch, labels = [], [], [], []
 
-    # Pared trasera
-    cuts += [(x1, y0, x2, y0), (x1, y0, x1, y1), (x2, y0, x2, y1)]
-    # Pared frontal
-    cuts += [(x1, y3, x2, y3), (x1, y2, x1, y3), (x2, y2, x2, y3)]
-    # Pared izquierda (deja hueco para las lenguetas)
-    cuts += [(x0, y1, x0, y2), (x0, y1, x1 - tw, y1), (x0, y2, x1 - tw, y2)]
-    # Pared derecha
-    cuts += [(x3, y1, x3, y2), (x2 + tw, y1, x3, y1), (x2 + tw, y2, x3, y2)]
+    # ---- Orejas (en las solapas de traba): y de la oreja dentro de [ya,yb] y [ye,yf] ----
+    def ear_band(y_top):
+        return y_top + Hf * 0.20, y_top + Hf * 0.80
 
-    # Lenguetas (4 esquinas). Cada una: 3 cortes + 1 doblez (bisagra)
-    # Superior-izquierda
-    cuts += [(x1 - tw, y1 - td, x1 - tw, y1), (x1 - tw, y1 - td, x1, y1 - td),
-             (x1, y1 - td, x1, y1)]
-    folds += [(x1 - tw, y1, x1, y1)]
-    # Inferior-izquierda
-    cuts += [(x1 - tw, y2, x1 - tw, y2 + td), (x1 - tw, y2 + td, x1, y2 + td),
-             (x1, y2, x1, y2 + td)]
-    folds += [(x1 - tw, y2, x1, y2)]
-    # Superior-derecha
-    cuts += [(x2 + tw, y1 - td, x2 + tw, y1), (x2, y1 - td, x2 + tw, y1 - td),
-             (x2, y1 - td, x2, y1)]
-    folds += [(x2, y1, x2 + tw, y1)]
-    # Inferior-derecha
-    cuts += [(x2 + tw, y2, x2 + tw, y2 + td), (x2, y2 + td, x2 + tw, y2 + td),
-             (x2, y2, x2, y2 + td)]
-    folds += [(x2, y2, x2 + tw, y2)]
+    tA, tB = ear_band(ya)     # oreja superior
+    bA, bB = ear_band(ye)     # oreja inferior
 
-    # Bisagras de las 4 paredes
-    folds += [(x1, y1, x2, y1), (x1, y2, x2, y2),
-              (x1, y1, x1, y2), (x2, y1, x2, y2)]
+    # ---- SOLAPA DE TRABA SUPERIOR (sobre lado 3) ----
+    cuts += [(x1, ya, x2, ya)]                     # borde superior
+    cuts += [(x1, ya, x1, tA), (x1, tB, x1, yb)]   # lado izq (menos oreja)
+    cuts += [(x2, ya, x2, tA), (x2, tB, x2, yb)]   # lado der
+    folds += [(x1, tA, x1, tB), (x2, tA, x2, tB)]  # bisagra de orejas
+    # oreja izq/der superiores
+    cuts += [(x1 - earW, tA, x1, tA), (x1 - earW, tA, x1 - earW, tB), (x1 - earW, tB, x1, tB)]
+    cuts += [(x2 + earW, tA, x2, tA), (x2 + earW, tA, x2 + earW, tB), (x2 + earW, tB, x2, tB)]
+    folds += [(x1, yb, x2, yb)]                    # traba <-> lado 3
+    labels.append(_txt((x1 + x2) / 2, ya + Hf / 2 + 1.5, "Traba", FS - 0.4, C_TEXT))
 
-    # Ranuras donde entran las lenguetas (en paredes trasera y frontal)
-    yb = y1 - td * 0.6
-    yf = y2 + td * 0.6
-    slits += [(x1 + 2, yb, x1 + 2 + tw, yb), (x2 - 2 - tw, yb, x2 - 2, yb),
-              (x1 + 2, yf, x1 + 2 + tw, yf), (x2 - 2 - tw, yf, x2 - 2, yf)]
+    # ---- LADO 3 (pared superior) ----
+    cuts += [(x1, yb, x1, yc), (x2, yb, x2, yc)]   # costados libres de los gussets
+    folds += [(x1, yc, x2, yc)]                    # lado 3 <-> base
+    labels.append(_txt((x1 + x2) / 2, yb + H / 2 + 1.5, "lado 3"))
 
-    # ---- Ensamblar SVG ----
-    svg_w = net_w + 2 * PAD
-    svg_h = net_h + TOP + BOT
+    # ---- GUSSETS superiores (esquinas) ----
+    # Sup-izq: cuadrado [x0,x1]x[yb,yc], unido a lado 2 (abajo), corte diagonal
+    cuts += [(x0, yb, x1, yb), (x0, yb, x0, yc)]
+    folds += [(x0, yc, x1, yc)]                    # gusset <-> lado 2
+    folds += [(x1, yc, x0, yb)]                    # doblez diagonal
+    hatch += _hatch_tri((x1, yc), (x0, yc), (x0, yb))
+    labels.append(_txt((x0 + x1) / 2, yb + H * 0.42, "corte", FS - 1.6, C_HATCH))
+    # Sup-der
+    cuts += [(x2, yb, x3, yb), (x3, yb, x3, yc)]
+    folds += [(x2, yc, x3, yc)]
+    folds += [(x2, yc, x3, yb)]
+    hatch += _hatch_tri((x2, yc), (x3, yc), (x3, yb))
+
+    # ---- LADO 2 (izq) y LADO 4 (der) ----
+    cuts += [(x0, yc, x0, yd)]                      # borde libre lado 2
+    cuts += [(x3, yc, x3, yd)]                      # borde libre lado 4
+    folds += [(x1, yc, x1, yd), (x2, yc, x2, yd)]   # lados <-> base
+    labels.append(_txt(x0 + H / 2, yc + D / 2, "lado 2", FS, C_TEXT, rot=90))
+    labels.append(_txt(x2 + H / 2, yc + D / 2, "lado 4", FS, C_TEXT, rot=90))
+
+    # ---- BASE ----
+    labels.append(_txt(x1 + W / 2, yc + D / 2 + 1.5, "Base", FS + 1))
+
+    # ---- GUSSETS inferiores ----
+    cuts += [(x0, ye, x1, ye), (x0, yd, x0, ye)]
+    folds += [(x0, yd, x1, yd)]
+    folds += [(x1, yd, x0, ye)]
+    hatch += _hatch_tri((x1, yd), (x0, yd), (x0, ye))
+    cuts += [(x2, ye, x3, ye), (x3, yd, x3, ye)]
+    folds += [(x2, yd, x3, yd)]
+    folds += [(x2, yd, x3, ye)]
+    hatch += _hatch_tri((x2, yd), (x3, yd), (x3, ye))
+
+    # ---- LADO 1 (pared inferior) ----
+    cuts += [(x1, yd, x1, ye), (x2, yd, x2, ye)]
+    folds += [(x1, yd, x2, yd)]                     # base <-> lado 1
+    folds += [(x1, ye, x2, ye)]                     # lado 1 <-> traba
+    labels.append(_txt((x1 + x2) / 2, yd + H / 2 + 1.5, "lado 1"))
+
+    # ---- SOLAPA DE TRABA INFERIOR ----
+    cuts += [(x1, yf, x2, yf)]
+    cuts += [(x1, ye, x1, bA), (x1, bB, x1, yf)]
+    cuts += [(x2, ye, x2, bA), (x2, bB, x2, yf)]
+    folds += [(x1, bA, x1, bB), (x2, bA, x2, bB)]
+    cuts += [(x1 - earW, bA, x1, bA), (x1 - earW, bA, x1 - earW, bB), (x1 - earW, bB, x1, bB)]
+    cuts += [(x2 + earW, bA, x2, bA), (x2 + earW, bA, x2 + earW, bB), (x2 + earW, bB, x2, bB)]
+    labels.append(_txt((x1 + x2) / 2, ye + Hf / 2 + 1.5, "Traba", FS - 0.4, C_TEXT))
+
+    # ---- Ensamble SVG ----
+    net_w, net_h = x3, yf
+    svg_w, svg_h = net_w + 2 * PAD, net_h + TOP + BOT
     el = [f'<g transform="translate({PAD:.2f},{TOP:.2f})">']
-
-    # Guia del fondo (rectangulo tenue, NO se corta)
-    el.append(f'<rect x="{x1:.2f}" y="{y1:.2f}" width="{W:.2f}" height="{D:.2f}" '
-              f'fill="none" stroke="{C_GUIDE}" stroke-width="0.25" '
-              f'stroke-dasharray="1 2"/>')
-
-    for (a, b, c, d) in folds:
-        el.append(_line(a, b, c, d, C_FOLD, SW_FOLD, dash="2.5 2"))
-    for (a, b, c, d) in slits:
-        el.append(_line(a, b, c, d, C_SLIT, SW_SLIT))
-    for (a, b, c, d) in cuts:
-        el.append(_line(a, b, c, d, C_CUT, SW_CUT))
-
-    # Etiqueta del fondo
-    el.append(f'<text x="{x1 + W/2:.2f}" y="{y1 + D/2:.2f}" fill="{C_GUIDE}" '
-              f'font-size="{FS}" text-anchor="middle" '
-              f'font-family="sans-serif">FONDO</text>')
+    el += hatch
+    for s in folds:
+        el.append(_ln(*s, C_FOLD, SW_FOLD, dash="2.5 2"))
+    for s in cuts:
+        el.append(_ln(*s, C_CUT, SW_CUT))
+    el += labels
     el.append('</g>')
 
-    # Titulo + subtitulo
-    header = (f'<text x="{PAD:.2f}" y="14" fill="{C_TEXT}" font-size="{FS+2.5:.1f}" '
-              f'font-family="sans-serif" font-weight="bold">{titulo}</text>'
-              f'<text x="{PAD:.2f}" y="22" fill="{C_TEXT}" font-size="{FS:.1f}" '
-              f'font-family="sans-serif">{subtitulo}  ·  {W:.0f} x {D:.0f} x {H:.0f} mm</text>')
-
-    # Leyenda
+    header = (_txt(PAD, 14, titulo, FS + 2.5, C_TEXT, "start") +
+              _txt(PAD, 22, f"{subtitulo} · {W:.0f}x{D:.0f}x{H:.0f} mm", FS, C_TEXT, "start"))
     ly = svg_h - 7
-    legend = (
-        f'<line x1="{PAD:.2f}" y1="{ly:.2f}" x2="{PAD+8:.2f}" y2="{ly:.2f}" stroke="{C_CUT}" stroke-width="{SW_CUT}"/>'
-        f'<text x="{PAD+11:.2f}" y="{ly+1.6:.2f}" fill="{C_TEXT}" font-size="{FS-0.6:.1f}" font-family="sans-serif">Corte</text>'
-        f'<line x1="{PAD+42:.2f}" y1="{ly:.2f}" x2="{PAD+50:.2f}" y2="{ly:.2f}" stroke="{C_FOLD}" stroke-width="{SW_FOLD}" stroke-dasharray="2.5 2"/>'
-        f'<text x="{PAD+53:.2f}" y="{ly+1.6:.2f}" fill="{C_TEXT}" font-size="{FS-0.6:.1f}" font-family="sans-serif">Doblez</text>'
-        f'<line x1="{PAD+90:.2f}" y1="{ly:.2f}" x2="{PAD+98:.2f}" y2="{ly:.2f}" stroke="{C_SLIT}" stroke-width="{SW_SLIT}"/>'
-        f'<text x="{PAD+101:.2f}" y="{ly+1.6:.2f}" fill="{C_TEXT}" font-size="{FS-0.6:.1f}" font-family="sans-serif">Ranura</text>'
-    )
+    legend = (_ln(PAD, ly, PAD + 8, ly, C_CUT, SW_CUT) + _txt(PAD + 11, ly + 1.6, "Corte", FS - .6, C_TEXT, "start") +
+              _ln(PAD + 42, ly, PAD + 50, ly, C_FOLD, SW_FOLD, "2.5 2") + _txt(PAD + 53, ly + 1.6, "Doblez (al interior)", FS - .6, C_TEXT, "start"))
 
-    return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{svg_w:.2f}mm" '
-        f'height="{svg_h:.2f}mm" viewBox="0 0 {svg_w:.2f} {svg_h:.2f}">'
-        f'<rect width="{svg_w:.2f}" height="{svg_h:.2f}" fill="white"/>'
-        f'{header}{"".join(el)}{legend}</svg>'
-    )
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{svg_w:.2f}mm" height="{svg_h:.2f}mm" '
+            f'viewBox="0 0 {svg_w:.2f} {svg_h:.2f}"><rect width="{svg_w:.2f}" height="{svg_h:.2f}" fill="white"/>'
+            f'{header}{"".join(el)}{legend}</svg>')
+
+
+def _hatch_tri(p_corner, p_a, p_b):
+    """Sombreado (rayado) dentro del triangulo gusset corner-a-b."""
+    out = []
+    for i in range(1, 5):
+        t = i / 5.0
+        ax = p_corner[0] + (p_a[0] - p_corner[0]) * t
+        ay = p_corner[1] + (p_a[1] - p_corner[1]) * t
+        bx = p_corner[0] + (p_b[0] - p_corner[0]) * t
+        by = p_corner[1] + (p_b[1] - p_corner[1]) * t
+        out.append(_ln(ax, ay, bx, by, C_HATCH, SW_HATCH))
+    return out
+
+
+def build_distribucion():
+    """Plano de distribucion: las 6 cajas (distintos tamanos) dentro de la BASE 180x180."""
+    base = 4 * U  # 180 mm
+
+    # (nombre, dia, col, row, w_u, h_u, color)  col/row y tamanos en modulos (U)
+    cajas = [
+        ("Caja 1", 1, 0, 0, 2, 2, "#F2D9A6"),
+        ("Caja 2", 2, 2, 0, 2, 1, "#E8B98A"),
+        ("Caja 3", 3, 2, 1, 2, 1, "#D98E73"),
+        ("Caja 4", 4, 0, 2, 1, 2, "#CBB07A"),
+        ("Caja 5", 5, 1, 2, 3, 1, "#E6C7A3"),
+        ("Caja 6", 6, 1, 3, 3, 1, "#CDB892"),
+    ]
+
+    svg_w, svg_h = base + 2 * PAD, base + TOP + BOT + 6
+    el = [f'<g transform="translate({PAD:.2f},{TOP:.2f})">']
+
+    # contorno de la base principal
+    el.append(f'<rect x="0" y="0" width="{base:.2f}" height="{base:.2f}" fill="#FBF7EF" '
+              f'stroke="{C_CUT}" stroke-width="{SW_CUT*2.2:.2f}"/>')
+
+    # cada caja
+    for nombre, dia, c, r, wu, hu, color in cajas:
+        x, y = c * U, r * U
+        w, h = wu * U, hu * U
+        el.append(f'<rect x="{x:.2f}" y="{y:.2f}" width="{w:.2f}" height="{h:.2f}" '
+                  f'rx="2.5" fill="{color}" stroke="{C_CUT}" stroke-width="{SW_CUT*1.6:.2f}"/>')
+        cx, cy = x + w / 2, y + h / 2
+        el.append(_txt(cx, cy - 2.5, nombre, FS + 1.5, "#4a3a24"))
+        el.append(_txt(cx, cy + 3.5, f"dia {dia} - {wu*45}x{hu*45} mm", FS - 0.8, "#6a5736"))
+
+    # retícula de módulos (U) por encima, tenue
+    for i in range(1, 4):
+        el.append(_ln(i * U, 0, i * U, base, C_GUIDE, 0.2, dash="1.5 1.5"))
+        el.append(_ln(0, i * U, base, i * U, C_GUIDE, 0.2, dash="1.5 1.5"))
+
+    el.append('</g>')
+
+    header = (_txt(PAD, 14, "Distribucion interna - 6 cajas en la base", FS + 2.5, C_TEXT, "start") +
+              _txt(PAD, 22, f"Base {base:.0f}x{base:.0f} mm - modulo {U:.0f} mm (4x4 = 16 cuadros)", FS, C_TEXT, "start"))
+    ly = svg_h - 7
+    legend = (_txt(PAD, ly + 1.6, "Las 6 cajas teselan la base sin huecos ni solapes (4+2+2+2+3+3 = 16 modulos).",
+                   FS - .6, C_TEXT, "start"))
+
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{svg_w:.2f}mm" height="{svg_h:.2f}mm" '
+            f'viewBox="0 0 {svg_w:.2f} {svg_h:.2f}"><rect width="{svg_w:.2f}" height="{svg_h:.2f}" fill="white"/>'
+            f'{header}{"".join(el)}{legend}</svg>')
 
 
 def build_card(titulo, W, D):
-    """Tarjeta plana simple (inserto). El diseno visual va despues."""
-    svg_w = W + 2 * PAD
-    svg_h = D + TOP + BOT
+    svg_w, svg_h = W + 2 * PAD, D + TOP + BOT
     el = [f'<g transform="translate({PAD:.2f},{TOP:.2f})">']
-    el.append(f'<rect x="0" y="0" width="{W:.2f}" height="{D:.2f}" rx="4" '
-              f'fill="none" stroke="{C_CUT}" stroke-width="{SW_CUT}"/>')
-    # Zona QR (guia) + linea para mensaje
+    el.append(f'<rect x="0" y="0" width="{W:.2f}" height="{D:.2f}" rx="4" fill="none" stroke="{C_CUT}" stroke-width="{SW_CUT}"/>')
     qr = min(W, D) * 0.45
-    el.append(f'<rect x="{W*0.08:.2f}" y="{(D-qr)/2:.2f}" width="{qr:.2f}" '
-              f'height="{qr:.2f}" rx="2" fill="none" stroke="{C_GUIDE}" '
-              f'stroke-width="0.3" stroke-dasharray="2 2"/>')
-    el.append(f'<text x="{W*0.08 + qr/2:.2f}" y="{D/2+1.5:.2f}" fill="{C_GUIDE}" '
-              f'font-size="{FS}" text-anchor="middle" font-family="sans-serif">QR</text>')
-    el.append(f'<text x="{W*0.08 + qr + 6:.2f}" y="{D*0.42:.2f}" fill="{C_GUIDE}" '
-              f'font-size="{FS}" font-family="sans-serif">mensaje / dia</text>')
+    el.append(f'<rect x="{W*0.08:.2f}" y="{(D-qr)/2:.2f}" width="{qr:.2f}" height="{qr:.2f}" rx="2" fill="none" stroke="{C_GUIDE}" stroke-width="0.3" stroke-dasharray="2 2"/>')
+    el.append(_txt(W * 0.08 + qr / 2, D / 2 + 1.5, "QR", FS, C_GUIDE))
+    el.append(_txt(W * 0.08 + qr + 6, D * 0.42, "mensaje / dia", FS, C_GUIDE, "start"))
     el.append('</g>')
-    header = (f'<text x="{PAD:.2f}" y="14" fill="{C_TEXT}" font-size="{FS+2.5:.1f}" '
-              f'font-family="sans-serif" font-weight="bold">{titulo}</text>'
-              f'<text x="{PAD:.2f}" y="22" fill="{C_TEXT}" font-size="{FS:.1f}" '
-              f'font-family="sans-serif">Tarjeta inserto  ·  {W:.0f} x {D:.0f} mm</text>')
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{svg_w:.2f}mm" '
-            f'height="{svg_h:.2f}mm" viewBox="0 0 {svg_w:.2f} {svg_h:.2f}">'
-            f'<rect width="{svg_w:.2f}" height="{svg_h:.2f}" fill="white"/>'
+    header = (_txt(PAD, 14, titulo, FS + 2.5, C_TEXT, "start") +
+              _txt(PAD, 22, f"Tarjeta inserto · {W:.0f}x{D:.0f} mm", FS, C_TEXT, "start"))
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{svg_w:.2f}mm" height="{svg_h:.2f}mm" '
+            f'viewBox="0 0 {svg_w:.2f} {svg_h:.2f}"><rect width="{svg_w:.2f}" height="{svg_h:.2f}" fill="white"/>'
             f'{header}{"".join(el)}</svg>')
 
 
 def guardar(nombre, svg):
-    ruta = os.path.join(OUT_DIR, nombre)
-    with open(ruta, "w", encoding="utf-8") as f:
+    with open(os.path.join(OUT_DIR, nombre), "w", encoding="utf-8") as f:
         f.write(svg)
     print(f"  OK  {nombre}")
 
@@ -190,18 +240,10 @@ def guardar(nombre, svg):
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     print("Generando plantillas en:", OUT_DIR)
-
-    # --- Estuche exterior ---
     base_int = 4 * U
-    guardar("ext_base.svg",
-            build_tray("Estuche exterior - BASE", "Auto-trabable",
-                       base_int, base_int, H_BASE))
+    guardar("ext_base.svg", build_tray("Estuche exterior - BASE", "Auto-trabable", base_int, base_int, H_BASE))
     lid = base_int + CLEARANCE
-    guardar("ext_tapa.svg",
-            build_tray("Estuche exterior - TAPA", "Calza sobre la base",
-                       lid, lid, H_LID))
-
-    # --- 6 cajas internas (segun el teselado 4x4) ---
+    guardar("ext_tapa.svg", build_tray("Estuche exterior - TAPA", "Mismo principio, calza sobre la base", lid, lid, H_LID))
     cajas = [
         ("caja_1", "Dia 1 - grande (2x2)", 2 * U, 2 * U),
         ("caja_2", "Dia 2 - ancha (2x1)", 2 * U, 1 * U),
@@ -211,13 +253,10 @@ def main():
         ("caja_6", "Dia 6 - larga (3x1)", 3 * U, 1 * U),
     ]
     for nombre, sub, w, d in cajas:
-        guardar(f"{nombre}.svg",
-                build_tray(f"Caja interna - {sub.split(' - ')[0]}", sub, w, d, H_INT))
-
-    # --- Tarjeta ---
+        guardar(f"{nombre}.svg", build_tray(f"Caja interna - {sub.split(' - ')[0]}", sub, w, d, H_INT))
     guardar("tarjeta.svg", build_card("Tarjeta", 2 * U, 1 * U))
-
-    print("Listo: 9 plantillas generadas.")
+    guardar("distribucion.svg", build_distribucion())
+    print("Listo: 10 plantillas generadas.")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Armado 3D — Caja de una sola pieza (fiel al troquel)</title>
+<style>
+  html,body{margin:0;height:100%;background:#f4efe8;font-family:system-ui,sans-serif;color:#3a2e22;overflow:hidden}
+  #c{display:block;width:100vw;height:100vh}
+  #ui{position:fixed;top:12px;left:12px;background:rgba(255,255,255,.94);border:1px solid #e0d5c4;border-radius:12px;padding:12px 14px;max-width:310px;box-shadow:0 4px 16px rgba(0,0,0,.08)}
+  #ui h1{font-size:15px;margin:0 0 2px}
+  #ui p{font-size:12px;margin:0 0 8px;color:#7a6a56}
+  .btn{display:inline-block;font-size:12px;padding:7px 10px;margin:3px 3px 0 0;border:1px solid #d8792e;border-radius:8px;background:#fff;color:#b8571a;cursor:pointer;user-select:none}
+  .btn:hover{background:#fdeee2}.btn.active{background:#d8792e;color:#fff}
+  #step{margin-top:10px;font-size:13px;font-weight:600;color:#2f7d5a}
+  #slide{width:100%;margin-top:8px}
+  #leg{position:fixed;bottom:12px;left:12px;right:12px;display:flex;gap:16px;flex-wrap:wrap;background:rgba(255,255,255,.93);border:1px solid #e0d5c4;border-radius:10px;padding:8px 12px;font-size:11px;color:#7a6a56}
+  .sw{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  #err{position:fixed;bottom:60px;left:12px;right:12px;background:#fff3f3;border:1px solid #e3a;color:#a22;font-size:12px;padding:8px 12px;border-radius:8px;display:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <h1>Armado — una sola pieza</h1>
+  <p>Fiel al troquel · arrastra para rotar · rueda para zoom</p>
+  <div><span class="btn active" id="play">▶ Reproducir</span><span class="btn" id="reset">Reiniciar</span></div>
+  <input type="range" id="slide" min="0" max="1000" value="0">
+  <div id="step">—</div>
+</div>
+<div id="leg">
+  <span><span class="sw" style="background:#efe6d6;border:1px solid #cbbfa6"></span>Cartulina</span>
+  <span><span class="sw" style="background:#1C6FB0"></span>Doblez</span>
+  <span><span class="sw" style="background:#C9A24B"></span>Esquina (gusset)</span>
+  <span><span class="sw" style="background:#dcccae"></span>Solapa de traba + orejas</span>
+</div>
+<div id="err"></div>
+
+<script src="./lib/three.min.js"></script>
+<script src="./lib/OrbitControls.js"></script>
+<script>
+(function(){
+  if(!window.THREE){var e=document.getElementById('err');e.style.display='block';e.textContent='No se pudo cargar Three.js.';return;}
+
+  // ---- Medidas reales del troquel (caja grande 2x2) ----
+  const W=90, D=90, H=40;          // base W x D, alto de pared H
+  const Hf=+(0.72*H).toFixed(2);   // alto solapa de traba = 28.8
+  const earW=Math.max(10,0.30*H);  // oreja = 12
+  const T=0.8;                     // espesor visual
+  const HP=Math.PI/2;
+  const CARD=0xefe6d6, GUS=0xe8d9b4, FLAP=0xdccca9;
+
+  const scene=new THREE.Scene(); scene.background=new THREE.Color(0xf4efe8);
+  const canvas=document.getElementById('c');
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  const camera=new THREE.PerspectiveCamera(42,1,1,6000); camera.position.set(120,150,185);
+  const controls=new THREE.OrbitControls(camera,renderer.domElement); controls.enableDamping=true; controls.target.set(0,12,0);
+  scene.add(new THREE.AmbientLight(0xffffff,.85));
+  const dl=new THREE.DirectionalLight(0xffffff,.55); dl.position.set(1,2,1.4); scene.add(dl);
+  const dl2=new THREE.DirectionalLight(0xffffff,.3); dl2.position.set(-1,1,-1); scene.add(dl2);
+
+  // ---- Textura de cara: fondo + etiqueta + bordes de doblez/corte ----
+  // folds/cuts: arrays de 'T','B','L','R' indicando qué borde es doblez (azul) o corte (negro)
+  function faceTex(wmm,hmm,fillHex,label,folds,diag){
+    const px=8, w=Math.max(8,Math.round(wmm*px)), h=Math.max(8,Math.round(hmm*px));
+    const cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+    const x=cv.getContext('2d');
+    x.fillStyle='#'+fillHex.toString(16).padStart(6,'0'); x.fillRect(0,0,w,h);
+    // rayado dorado para gussets
+    if(diag){
+      x.strokeStyle='#C9A24B'; x.lineWidth=px*0.5;
+      x.beginPath(); x.moveTo(w,0); x.lineTo(0,h); x.stroke();      // diagonal de doblez
+      x.lineWidth=px*0.3; x.globalAlpha=.8;
+      for(let i=1;i<=4;i++){const t=i/5; x.beginPath(); x.moveTo(w, h*t); x.lineTo(w*(1-t), h); x.stroke();}
+      x.globalAlpha=1;
+    }
+    // bordes: corte=negro, doblez=azul punteado
+    const edges={T:[[0,0],[w,0]],B:[[0,h],[w,h]],L:[[0,0],[0,h]],R:[[w,0],[w,h]]};
+    for(const k of ['T','B','L','R']){
+      const dz=folds&&folds.indexOf(k)>=0;
+      x.strokeStyle=dz?'#1C6FB0':'#111111'; x.lineWidth=dz?px*0.6:px*0.5;
+      x.setLineDash(dz?[px*2,px*1.4]:[]);
+      x.beginPath(); x.moveTo(edges[k][0][0],edges[k][0][1]); x.lineTo(edges[k][1][0],edges[k][1][1]); x.stroke();
+    }
+    x.setLineDash([]);
+    if(label){
+      x.fillStyle='#5a4a36'; x.font='bold '+Math.round(Math.min(w,h)*0.17)+'px system-ui,sans-serif';
+      x.textAlign='center'; x.textBaseline='middle'; x.fillText(label, w/2, h/2);
+    }
+    const t=new THREE.CanvasTexture(cv); t.anisotropy=4; return t;
+  }
+  function panel(wmm,hmm,fillHex,label,folds,diag){
+    // plano en XZ (mira hacia +Y). wmm -> X, hmm -> Z
+    const g=new THREE.PlaneGeometry(wmm,hmm);
+    g.rotateX(-HP);                                  // acostar en XZ
+    const mat=new THREE.MeshLambertMaterial({map:faceTex(wmm,hmm,fillHex,label,folds,diag),side:THREE.DoubleSide});
+    return new THREE.Mesh(g,mat);
+  }
+  function piv(parent,x,y,z){const g=new THREE.Group();g.position.set(x,y,z);parent.add(g);return g;}
+
+  const world=new THREE.Group(); scene.add(world); world.position.y=0;
+
+  // ===== BASE (centro) =====  dobleces en los 4 lados
+  const base=panel(W,D,CARD,'Base',['T','B','L','R'],false); world.add(base);
+
+  // ===== LADO 3 (frente, -Z) =====
+  const p3=piv(world,0,0,-D/2);
+  { const m=panel(W,H,CARD,'lado 3',['T'],false); m.position.z=-H/2; p3.add(m); }
+  const t3=piv(p3,0,0,-H);                       // solapa de traba (rollover)
+  { const m=panel(W,Hf,FLAP,'Traba',['T'],false); m.position.z=-Hf/2; t3.add(m); }
+  // orejas (3 extremos libres): izq, der y borde lejano
+  const t3L=piv(t3,-W/2,0,-Hf/2); { const m=panel(earW,Hf*0.7,FLAP,'',[],false); m.position.x=-earW/2; t3L.add(m);}
+  const t3R=piv(t3, W/2,0,-Hf/2); { const m=panel(earW,Hf*0.7,FLAP,'',[],false); m.position.x= earW/2; t3R.add(m);}
+  const t3F=piv(t3,0,0,-Hf);      { const m=panel(W*0.7,earW,FLAP,'',[],false); m.position.z=-earW/2; t3F.add(m);}
+
+  // ===== LADO 1 (fondo, +Z) =====
+  const p1=piv(world,0,0, D/2);
+  { const m=panel(W,H,CARD,'lado 1',['B'],false); m.position.z= H/2; p1.add(m); }
+  const t1=piv(p1,0,0, H);
+  { const m=panel(W,Hf,FLAP,'Traba',['B'],false); m.position.z= Hf/2; t1.add(m); }
+  const t1L=piv(t1,-W/2,0, Hf/2); { const m=panel(earW,Hf*0.7,FLAP,'',[],false); m.position.x=-earW/2; t1L.add(m);}
+  const t1R=piv(t1, W/2,0, Hf/2); { const m=panel(earW,Hf*0.7,FLAP,'',[],false); m.position.x= earW/2; t1R.add(m);}
+  const t1F=piv(t1,0,0, Hf);      { const m=panel(W*0.7,earW,FLAP,'',[],false); m.position.z= earW/2; t1F.add(m);}
+
+  // ===== LADO 2 (izq, -X) =====  + gussets en sus 2 esquinas
+  const p2=piv(world,-W/2,0,0);
+  { const m=panel(H,D,CARD,'lado 2',['R'],false); m.position.x=-H/2; p2.add(m); }
+  // ===== LADO 4 (der, +X) =====
+  const p4=piv(world, W/2,0,0);
+  { const m=panel(H,D,CARD,'lado 4',['L'],false); m.position.x= H/2; p4.add(m); }
+
+  // Gussets: cuadrado HxH en la esquina, hijo de la pared lateral.
+  // Pliega sobre su bisagra (borde que toca la pared) y la diagonal lo tuerce hacia dentro.
+  function gusset(parentPivot, sideSign, zEnd){
+    // sideSign: -1 izq (lado2), +1 der (lado4);  zEnd: -1 frente, +1 fondo
+    const hinge=piv(parentPivot, 0,0, zEnd*D/2);          // bisagra en el borde frontal/trasero de la pared
+    const sq=panel(H,H,GUS,'',[],true);                   // cuadrado con diagonal dorada
+    sq.position.set(sideSign*H/2, 0, zEnd*H/2);           // se extiende hacia afuera de la pared
+    hinge.add(sq);
+    return {hinge, gy: sideSign*zEnd};                    // gira sobre el eje vertical para meterse al interior
+  }
+  const gs=[
+    gusset(p2,-1,-1), gusset(p2,-1, 1),
+    gusset(p4, 1,-1), gusset(p4, 1, 1)
+  ];
+
+  // ---- Animación ----
+  function fr(t,a,b){return Math.max(0,Math.min(1,(t-a)/(b-a)));}
+  const PA=[0,.20],PB=[.18,.42],PC=[.40,.64],PD=[.62,.84],PE=[.84,1];
+
+  function update(t){
+    // 1 · paredes laterales suben (hacia dentro/arriba)
+    const a=fr(t,PA[0],PA[1]); p2.rotation.z=-HP*a; p4.rotation.z= HP*a;
+    // 2 · gussets pliegan hacia el interior (giro sobre el eje vertical, quedan a ras de la pared)
+    const b=fr(t,PB[0],PB[1]);
+    gs.forEach(g=>{ g.hinge.rotation.y = g.gy*HP*b; });
+    // 3 · paredes frontal/trasera suben
+    const c=fr(t,PC[0],PC[1]); p3.rotation.x= HP*c; p1.rotation.x=-HP*c;
+    // 4 · solapas de traba ruedan hacia dentro
+    const d=fr(t,PD[0],PD[1]); t3.rotation.x= Math.PI*0.9*d; t1.rotation.x=-Math.PI*0.9*d;
+    // 5 · orejas y borde lejano (3 extremos) se pliegan hacia dentro
+    const e=fr(t,PE[0],PE[1]);
+    t3L.rotation.z= HP*e; t3R.rotation.z=-HP*e; t3F.rotation.x=-HP*e;
+    t1L.rotation.z= HP*e; t1R.rotation.z=-HP*e; t1F.rotation.x= HP*e;
+  }
+
+  const STEPS=[[0,"Pieza plana — tu troquel exacto"],[PA[1],"1 · Levantar las paredes laterales (lado 2 y 4)"],[PB[1],"2 · Plegar las esquinas (gussets) hacia dentro"],[PC[1],"3 · Levantar paredes lado 1 y lado 3"],[PD[1],"4 · Rodar las solapas de traba hacia dentro"],[PE[1],"5 · Plegar orejas y borde (3 extremos) — traba firme"]];
+  const stepEl=document.getElementById('step');
+  function setStep(t){let s=STEPS[0][1];for(const [lim,txt] of STEPS){if(t>=lim-0.001)s=txt;}stepEl.textContent=s;}
+
+  const slide=document.getElementById('slide'),playBtn=document.getElementById('play'),resetBtn=document.getElementById('reset');
+  let t=0,playing=true;
+  function apply(){update(t);setStep(t);slide.value=Math.round(t*1000);}
+  slide.oninput=()=>{t=+slide.value/1000;playing=false;playBtn.classList.remove('active');playBtn.textContent='▶ Reproducir';apply();};
+  playBtn.onclick=()=>{playing=!playing;if(t>=1)t=0;playBtn.classList.toggle('active',playing);playBtn.textContent=playing?'⏸ Pausa':'▶ Reproducir';};
+  resetBtn.onclick=()=>{t=0;playing=true;playBtn.classList.add('active');playBtn.textContent='⏸ Pausa';apply();};
+
+  let last=performance.now();
+  function animate(now){requestAnimationFrame(animate);const dt=(now-last)/1000;last=now;if(playing){t+=dt*0.1;if(t>=1){t=1;playing=false;playBtn.classList.remove('active');playBtn.textContent='▶ Reproducir';}apply();}controls.update();renderer.render(scene,camera);}
+  function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+  addEventListener('resize',resize);resize();apply();requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>
