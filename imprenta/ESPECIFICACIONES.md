@@ -30,3 +30,14 @@ Escala: imprimir **al 100%** (unidades en milimetros). No ajustar a pagina.
 La imagen es retrato 3:4 y la cara de la tapa es 40 x 30 cm; la imagen se coloca
 gestionando esa correspondencia (su lado de 40 cm sobre el lado de 40 cm de la tapa),
 de modo que calza exacta, sin recorte ni deformacion.
+
+## Cajas internas (6)
+- Cada tapa lleva su **numero** recortado del diseno base (arte/cajas_internas_base.jpg).
+- Colores (cuerpo y faldon): cajas **1, 3, 5 = verde #123F2A** ; cajas **2, 4, 6 = rojo #A0292A**.
+- Archivos: imprenta/interna_N_cuerpo.svg y imprenta/interna_N_tapa.svg (N = 1..6).
+- Medidas (cuerpo / tapa, mm):
+  - Caja 1: 190x190x85 / 194x194x30
+  - Cajas 2 y 3: 190x90x85 / 194x94x30
+  - Cajas 4 y 5: 140x90x85 / 144x94x30
+  - Caja 6: 90x90x85 / 94x94x30
+- Mismas indicaciones de corte/doblez, sangrado 3 mm e impresion al 100% que la caja principal.

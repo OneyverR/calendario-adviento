@@ -53,7 +53,7 @@ def _hatch(x0, y0, x1, y1, n=4):
 
 
 def build(W, D, H, Hb=None, pd=12.0, ch=16.0, titulo="Caja ejemplo",
-          bg_fill=None, top_image=None, bleed=3.0, print_mode=False):
+          bg_fill=None, top_image=None, top_rotate=90, bleed=3.0, print_mode=False):
     if Hb is None:
         Hb = round(0.9 * H, 1)                 # alto de la pestana B (pared interior)
     tabLen = round(min(0.5 * Hb, 0.32 * min(W, D)), 1)   # pestana: nunca mayor que el flap
@@ -175,13 +175,19 @@ def build(W, D, H, Hb=None, pd=12.0, ch=16.0, titulo="Caja ejemplo",
         art = [f'<rect x="{-bleed:.2f}" y="{-bleed:.2f}" width="{net_w + 2 * bleed:.2f}" '
                f'height="{net_h + 2 * bleed:.2f}" fill="{bg_fill or "#ffffff"}"/>']
         if top_image:
-            # imagen (retrato 3:4) en el panel BASE (apaisado): girar 90 para encajar sin deformar
+            # imagen en el panel BASE (la cara superior). top_rotate=90 para imagen
+            # retrato en panel apaisado (caja principal); 0 si ya viene orientada.
             defs = (f'<defs><clipPath id="bp"><rect x="{x2:.2f}" y="{y3:.2f}" '
                     f'width="{W:.2f}" height="{D:.2f}"/></clipPath></defs>')
-            art.append(f'<g clip-path="url(#bp)">'
-                       f'<g transform="translate({x2:.2f},{y3:.2f}) translate({W:.2f},0) rotate(90)">'
-                       f'<image x="0" y="0" width="{D:.2f}" height="{W:.2f}" '
-                       f'preserveAspectRatio="xMidYMid slice" xlink:href="{top_image}"/></g></g>')
+            if top_rotate == 90:
+                art.append(f'<g clip-path="url(#bp)">'
+                           f'<g transform="translate({x2:.2f},{y3:.2f}) translate({W:.2f},0) rotate(90)">'
+                           f'<image x="0" y="0" width="{D:.2f}" height="{W:.2f}" '
+                           f'preserveAspectRatio="xMidYMid slice" xlink:href="{top_image}"/></g></g>')
+            else:
+                art.append(f'<g clip-path="url(#bp)">'
+                           f'<image x="{x2:.2f}" y="{y3:.2f}" width="{W:.2f}" height="{D:.2f}" '
+                           f'preserveAspectRatio="xMidYMid slice" xlink:href="{top_image}"/></g>')
         elp = [f'<g transform="translate({PAD:.2f},{TOP:.2f})">']
         elp += art
         for s in folds:

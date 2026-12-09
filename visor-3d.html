@@ -40,13 +40,14 @@
   const U=50, MW=400, MD=300, Hm=100, Hi=85, Hlid=40, T=3;
   const BODYM=10, LIDOVER=4, HiLid=30;   // cuerpo = celda-10 ; tapa = cuerpo+4, alto 30
   // dia, col, row, wCols, hRows, color
+  const G=0x123F2A, RD=0xA0292A;   // verde y rojo del diseno
   const BOXES=[
-    {d:1,c:0,r:0,w:4,h:4,col:0xF2D9A6},
-    {d:2,c:4,r:0,w:4,h:2,col:0xE8B98A},
-    {d:3,c:4,r:2,w:4,h:2,col:0xD98E73},
-    {d:4,c:0,r:4,w:3,h:2,col:0xCBB07A},
-    {d:5,c:3,r:4,w:3,h:2,col:0xE6C7A3},
-    {d:6,c:6,r:4,w:2,h:2,col:0xCDB892},
+    {d:1,c:0,r:0,w:4,h:4,col:G, tex:'arte/caja1_tapa.jpg'},
+    {d:2,c:4,r:0,w:4,h:2,col:RD,tex:'arte/caja2_tapa.jpg'},
+    {d:3,c:4,r:2,w:4,h:2,col:G, tex:'arte/caja3_tapa.jpg'},
+    {d:4,c:0,r:4,w:3,h:2,col:RD,tex:'arte/caja4_tapa.jpg'},
+    {d:5,c:3,r:4,w:3,h:2,col:G, tex:'arte/caja5_tapa.jpg'},
+    {d:6,c:6,r:4,w:2,h:2,col:RD,tex:'arte/caja6_tapa.jpg'},
   ];
 
   const scene=new THREE.Scene(); scene.background=new THREE.Color(0xf4efe8);
@@ -92,6 +93,7 @@
 
   // ----- 6 cajas internas segun distribucion -----
   const innerWrap=new THREE.Group(); world.add(innerWrap);
+  const tl=new THREE.TextureLoader();
   const inner=[];
   BOXES.forEach(b=>{
     const cw=b.w*U, cd=b.h*U;             // celda
@@ -99,12 +101,19 @@
     const cx=b.c*U + cw/2 - MW/2;
     const cz=b.r*U + cd/2 - MD/2;
     const grp=new THREE.Group(); innerWrap.add(grp); grp.position.set(cx, 0, cz);
-    tray(grp, bw, bd, Hi, b.col, 1);                       // cuerpo
-    const lid=tray(grp, bw+LIDOVER, bd+LIDOVER, HiLid, b.col, .5);  // tapa que calza encima
-    lid.rotation.x=Math.PI; lid.position.y=Hi+10;          // invertida, cubre el tope del cuerpo
-    const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:numTex(b.d),transparent:true}));
-    spr.scale.set(44,44,1); spr.position.set(0, Hi+28, 0); grp.add(spr);
-    inner.push({grp,lid,spr});
+    tray(grp, bw, bd, Hi, b.col, 1);                       // cuerpo del color de la caja
+    // tapa: faldon del color + cara superior con la imagen (numero)
+    const lw=bw+LIDOVER, ld=bd+LIDOVER, ty=Hi+6;
+    const lg=new THREE.Group(); grp.add(lg);
+    box(lg, lw, HiLid, T, b.col, 0, ty-HiLid/2, -ld/2+T/2, 1);
+    box(lg, lw, HiLid, T, b.col, 0, ty-HiLid/2,  ld/2-T/2, 1);
+    box(lg, T, HiLid, ld, b.col, -lw/2+T/2, ty-HiLid/2, 0, 1);
+    box(lg, T, HiLid, ld, b.col,  lw/2-T/2, ty-HiLid/2, 0, 1);
+    box(lg, lw, T, ld, b.col, 0, ty, 0, 1);                // tope cerrado
+    const tex=tl.load(b.tex);
+    const top=new THREE.Mesh(new THREE.PlaneGeometry(bw, bd), new THREE.MeshBasicMaterial({map:tex}));
+    top.rotation.x=-Math.PI/2; top.position.y=ty+T/2+0.2; lg.add(top);
+    inner.push({grp, lid:lg});
   });
 
   // ----- Tapa principal con la imagen (visible por defecto) -----
@@ -131,8 +140,7 @@
     const e=+explode.value/100;
     inner.forEach((it,i)=>{
       it.grp.position.y = e*(60+i*22);      // separa las cajas en altura
-      it.lid.position.y = (Hi+10) + e*55;   // y levanta la tapa de cada una
-      it.spr.position.y = (Hi+28) + e*55;
+      it.lid.position.y = e*55;             // y levanta la tapa de cada una
     });
   }
   explode.oninput=applyExplode;
