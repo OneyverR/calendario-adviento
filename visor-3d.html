@@ -90,13 +90,14 @@
   tray(world, MW, MD, Hm, 0xefe6d6, 1);
 
   // ----- 6 cajas internas segun distribucion -----
+  const innerWrap=new THREE.Group(); world.add(innerWrap);
   const inner=[];
   BOXES.forEach(b=>{
     const cw=b.w*U, cd=b.h*U;             // celda
     const bw=cw-BODYM, bd=cd-BODYM;       // cuerpo reducido (5 mm por lado)
     const cx=b.c*U + cw/2 - MW/2;
     const cz=b.r*U + cd/2 - MD/2;
-    const grp=new THREE.Group(); world.add(grp); grp.position.set(cx, 0, cz);
+    const grp=new THREE.Group(); innerWrap.add(grp); grp.position.set(cx, 0, cz);
     tray(grp, bw, bd, Hi, b.col, 1);                       // cuerpo
     const lid=tray(grp, bw+LIDOVER, bd+LIDOVER, HiLid, b.col, .5);  // tapa que calza encima
     lid.rotation.x=Math.PI; lid.position.y=Hi+10;          // invertida, cubre el tope del cuerpo
@@ -105,11 +106,23 @@
     inner.push({grp,lid,spr});
   });
 
-  // ----- Tapa (oculta por defecto) -----
-  const lid=tray(world, MW+6, MD+6, Hlid, 0xf3e9d8, 1);
-  lid.children.forEach(m=>{m.material.transparent=true;m.material.opacity=.55;});
-  lid.rotation.x=Math.PI;
-  lid.position.y=Hm+Hlid; lid.visible=false;
+  // ----- Tapa principal con la imagen (visible por defecto) -----
+  const TEX_URL = window.TAPA_TEX_URL || './arte/tapa_principal_imagen.jpg';
+  const lidGrp = new THREE.Group(); world.add(lidGrp);
+  const LC = 0x123f2a, LW = MW + 6, LD = MD + 6, topY = Hm + 2;
+  // faldon (4 paredes) que cuelga sobre la caja
+  box(lidGrp, LW, Hlid, T, LC, 0, topY - Hlid / 2, -LD / 2 + T / 2, 1);
+  box(lidGrp, LW, Hlid, T, LC, 0, topY - Hlid / 2,  LD / 2 - T / 2, 1);
+  box(lidGrp, T, Hlid, LD, LC, -LW / 2 + T / 2, topY - Hlid / 2, 0, 1);
+  box(lidGrp, T, Hlid, LD, LC,  LW / 2 - T / 2, topY - Hlid / 2, 0, 1);
+  // tapa superior cerrada (respaldo) + cara texturizada con la imagen
+  box(lidGrp, LW, T, LD, LC, 0, topY, 0, 1);
+  const tex = new THREE.TextureLoader().load(TEX_URL);
+  tex.center.set(0.5, 0.5); tex.rotation = Math.PI / 2;   // imagen retrato -> encaja en 400x300
+  const top = new THREE.Mesh(new THREE.PlaneGeometry(MW, MD),
+                             new THREE.MeshBasicMaterial({map: tex}));
+  top.rotation.x = -Math.PI / 2; top.position.y = topY + T / 2 + 0.2;
+  lidGrp.add(top);
 
   // ----- Controles -----
   const explode=document.getElementById('explode'), tapaBtn=document.getElementById('tapa'), resetBtn=document.getElementById('reset');
@@ -122,8 +135,8 @@
     });
   }
   explode.oninput=applyExplode;
-  let lidOn=false;
-  tapaBtn.onclick=()=>{lidOn=!lidOn;lid.visible=lidOn;tapaBtn.classList.toggle('active',lidOn);tapaBtn.textContent=lidOn?'Ocultar tapa':'Mostrar tapa';};
+  let lidOn=true; lidGrp.visible=true; innerWrap.visible=false; tapaBtn.classList.add('active'); tapaBtn.textContent='Abrir (quitar tapa)';
+  tapaBtn.onclick=()=>{lidOn=!lidOn;lidGrp.visible=lidOn;innerWrap.visible=!lidOn;tapaBtn.classList.toggle('active',lidOn);tapaBtn.textContent=lidOn?'Abrir (quitar tapa)':'Poner tapa';};
   resetBtn.onclick=()=>{explode.value=0;applyExplode();camera.position.copy(camStart);controls.target.set(0,20,0);};
 
   const leg=document.getElementById('leg');
