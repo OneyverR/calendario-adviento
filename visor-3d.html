@@ -86,9 +86,9 @@
 
   const world=new THREE.Group(); scene.add(world);
 
-  // ----- Caja principal (bandeja 400x300x100) en dorado (tomado de la imagen) -----
-  const GOLD = 0xFF9D00;
-  tray(world, MW, MD, Hm, GOLD, 1);
+  // ----- Caja principal (bandeja 400x300x100) en el mismo verde de la tapa -----
+  const BODYCOL = 0x123f2a;   // = faldon de la tapa (LC)
+  tray(world, MW, MD, Hm, BODYCOL, 1);
 
   // ----- 6 cajas internas segun distribucion -----
   const innerWrap=new THREE.Group(); world.add(innerWrap);
