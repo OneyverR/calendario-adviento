@@ -23,8 +23,8 @@
 <canvas id="c"></canvas>
 <div id="ui">
   <h1>Calendario de Adviento</h1>
-  <p>Caja principal 40×30×10 cm · 6 cajas internas · arrastra para rotar</p>
-  <div class="row">Separar cajas (ver distribución)</div>
+  <p>Caja principal 40×30×10 cm · 6 cajas internas con tapa (reducidas 5 mm/lado) · arrastra para rotar</p>
+  <div class="row">Separar cajas y levantar tapas</div>
   <input type="range" id="explode" min="0" max="100" value="0">
   <div><span class="btn" id="tapa">Mostrar tapa</span><span class="btn" id="reset">Reiniciar vista</span></div>
 </div>
@@ -37,7 +37,8 @@
 (function(){
   if(!window.THREE){var e=document.getElementById('err');e.style.display='block';e.textContent='No se pudo cargar Three.js.';return;}
 
-  const U=50, MW=400, MD=300, Hm=100, Hi=90, Hlid=40, T=3, GAP=3;
+  const U=50, MW=400, MD=300, Hm=100, Hi=85, Hlid=40, T=3;
+  const BODYM=10, LIDOVER=4, HiLid=30;   // cuerpo = celda-10 ; tapa = cuerpo+4, alto 30
   // dia, col, row, wCols, hRows, color
   const BOXES=[
     {d:1,c:0,r:0,w:4,h:4,col:0xF2D9A6},
@@ -91,14 +92,17 @@
   // ----- 6 cajas internas segun distribucion -----
   const inner=[];
   BOXES.forEach(b=>{
-    const w=b.w*U-GAP, d=b.h*U-GAP;
-    const cx=b.c*U + b.w*U/2 - MW/2;
-    const cz=b.r*U + b.h*U/2 - MD/2;
-    const g=tray(world, w, d, Hi, b.col, 1);
-    g.position.set(cx, 0, cz);
+    const cw=b.w*U, cd=b.h*U;             // celda
+    const bw=cw-BODYM, bd=cd-BODYM;       // cuerpo reducido (5 mm por lado)
+    const cx=b.c*U + cw/2 - MW/2;
+    const cz=b.r*U + cd/2 - MD/2;
+    const grp=new THREE.Group(); world.add(grp); grp.position.set(cx, 0, cz);
+    tray(grp, bw, bd, Hi, b.col, 1);                       // cuerpo
+    const lid=tray(grp, bw+LIDOVER, bd+LIDOVER, HiLid, b.col, .5);  // tapa que calza encima
+    lid.rotation.x=Math.PI; lid.position.y=Hi+10;          // invertida, cubre el tope del cuerpo
     const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:numTex(b.d),transparent:true}));
-    spr.scale.set(46,46,1); spr.position.set(cx, Hi+26, cz); world.add(spr);
-    inner.push({g,spr,cx,cz,baseY:0});
+    spr.scale.set(44,44,1); spr.position.set(0, Hi+28, 0); grp.add(spr);
+    inner.push({grp,lid,spr});
   });
 
   // ----- Tapa (oculta por defecto) -----
@@ -112,9 +116,9 @@
   function applyExplode(){
     const e=+explode.value/100;
     inner.forEach((it,i)=>{
-      const lift=e*(70+i*26);
-      it.g.position.y=it.baseY+lift;
-      it.spr.position.y=Hi+26+lift;
+      it.grp.position.y = e*(60+i*22);      // separa las cajas en altura
+      it.lid.position.y = (Hi+10) + e*55;   // y levanta la tapa de cada una
+      it.spr.position.y = (Hi+28) + e*55;
     });
   }
   explode.oninput=applyExplode;
@@ -123,7 +127,7 @@
   resetBtn.onclick=()=>{explode.value=0;applyExplode();camera.position.copy(camStart);controls.target.set(0,20,0);};
 
   const leg=document.getElementById('leg');
-  leg.innerHTML=BOXES.map(b=>`<span><span class="sw" style="background:#${b.col.toString(16).padStart(6,'0')}"></span>Caja ${b.d} · ${b.w*U}×${b.h*U} mm</span>`).join('');
+  leg.innerHTML=BOXES.map(b=>`<span><span class="sw" style="background:#${b.col.toString(16).padStart(6,'0')}"></span>Caja ${b.d} · cuerpo ${b.w*U-BODYM}×${b.h*U-BODYM} mm</span>`).join('');
 
   function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}
   function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}

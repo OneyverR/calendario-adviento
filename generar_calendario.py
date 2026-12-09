@@ -17,9 +17,12 @@ from troquel_doble import build, _ln, _txt, C_CUT, C_TEXT, C_DIM, SW_CUT, PAD, T
 
 U = 50.0            # modulo (mm)
 H_MAIN = 100.0      # alto caja principal
-H_LID = 40.0        # alto tapa
-H_INT = 90.0        # alto cajas internas (entran bajo el borde)
-CLR = 3.0           # holgura tapa
+H_LID = 40.0        # alto tapa principal
+H_INT = 85.0        # alto cuerpo caja interna
+H_INT_LID = 30.0    # alto tapa caja interna
+CLR = 3.0           # holgura tapa principal sobre la base
+BODY_MARGIN = 10.0  # cuerpo interno = celda - 10 (5 mm por lado) -> entra holgado
+LID_OVER = 4.0      # tapa interna = cuerpo + 4 (calza por encima, 2 mm por lado)
 
 OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "plantillas")
 
@@ -49,11 +52,17 @@ def build_distribucion():
     for nombre, dia, c, r, wu, hu, color in DISTRIB:
         x, y = c * U, r * U
         w, h = wu * U, hu * U
+        # celda nominal (contorno gris claro)
         el.append(f'<rect x="{x:.2f}" y="{y:.2f}" width="{w:.2f}" height="{h:.2f}" '
+                  f'fill="none" stroke="{C_DIM}" stroke-width="0.3" stroke-dasharray="2 2"/>')
+        # cuerpo reducido (celda - BODY_MARGIN), centrado en la celda -> deja holgura visible
+        bw, bh = w - BODY_MARGIN, h - BODY_MARGIN
+        bx, by = x + BODY_MARGIN / 2, y + BODY_MARGIN / 2
+        el.append(f'<rect x="{bx:.2f}" y="{by:.2f}" width="{bw:.2f}" height="{bh:.2f}" '
                   f'rx="3" fill="{color}" stroke="{C_CUT}" stroke-width="{SW_CUT*1.6:.2f}"/>')
         cx, cy = x + w / 2, y + h / 2
         el.append(_txt(cx, cy - 3, f"Caja {dia}", FS + 2, "#4a3a24", weight="bold"))
-        el.append(_txt(cx, cy + 6, f"dia {dia}  -  {int(w)}x{int(h)} mm", FS - 0.6, "#6a5736"))
+        el.append(_txt(cx, cy + 6, f"cuerpo {int(bw)}x{int(bh)} mm", FS - 0.6, "#6a5736"))
     # reticula de modulos
     for i in range(1, 8):
         el.append(_ln(i * U, 0, i * U, D, C_DIM, 0.2, dash="1.5 1.5"))
@@ -61,8 +70,10 @@ def build_distribucion():
         el.append(_ln(0, j * U, W, j * U, C_DIM, 0.2, dash="1.5 1.5"))
     el.append('</g>')
     header = (_txt(PAD, 15, "Distribucion interna - 6 cajas en la base 400x300", FS + 3, C_TEXT, "start", weight="bold") +
-              _txt(PAD, 24, f"Modulo {U:.0f} mm (8x6 = 48 cuadros) - teselan sin huecos ni solapes", FS, C_TEXT, "start"))
-    legend = _txt(PAD, svg_h - 10, "Altura: caja principal 100 mm - cajas internas 90 mm - tapa 40 mm.", FS - 0.6, C_DIM, "start")
+              _txt(PAD, 24, f"Modulo {U:.0f} mm (8x6 = 48 cuadros). Celda a trazos; cuerpo = celda - {BODY_MARGIN:.0f} mm (5 mm por lado)", FS, C_TEXT, "start"))
+    legend = _txt(PAD, svg_h - 10,
+                  f"Altura: principal 100 mm / cuerpo interno {H_INT:.0f} mm + tapa {H_INT_LID:.0f} mm. Cada caja interna lleva su tapa y entra con holgura.",
+                  FS - 0.6, C_DIM, "start")
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{svg_w:.2f}mm" height="{svg_h:.2f}mm" '
             f'viewBox="0 0 {svg_w:.2f} {svg_h:.2f}"><rect width="{svg_w:.2f}" height="{svg_h:.2f}" fill="white"/>'
             f'{header}{"".join(el)}{legend}</svg>')
@@ -71,13 +82,20 @@ def build_distribucion():
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     print("Generando calendario en:", OUT_DIR)
-    guardar("caja_principal.svg", build(400, 300, H_MAIN, titulo="Caja principal 40x30x10 cm"))
-    guardar("tapa.svg", build(400 + CLR, 300 + CLR, H_LID, titulo="Tapa (calza sobre la base)"))
+    # --- Caja principal + su tapa ---
+    guardar("caja_principal.svg", build(400, 300, H_MAIN, titulo="Caja principal - cuerpo 40x30x10 cm"))
+    guardar("caja_principal_tapa.svg", build(400 + CLR, 300 + CLR, H_LID, titulo="Caja principal - tapa (calza sobre la base)"))
+    # --- 6 cajas internas: cuerpo reducido + su tapa ---
     for nombre, dia, c, r, wu, hu, color in DISTRIB:
-        w, d = wu * U, hu * U
-        guardar(f"{nombre}.svg", build(w, d, H_INT, titulo=f"Caja {dia} - {int(w)}x{int(d)}x{int(H_INT)} mm"))
+        cw, cd = wu * U, hu * U                          # celda de la distribucion
+        bw, bd = cw - BODY_MARGIN, cd - BODY_MARGIN      # cuerpo reducido (5 mm por lado)
+        guardar(f"{nombre}.svg",
+                build(bw, bd, H_INT, titulo=f"Caja {dia} - cuerpo {int(bw)}x{int(bd)}x{int(H_INT)} mm"))
+        guardar(f"{nombre}_tapa.svg",
+                build(bw + LID_OVER, bd + LID_OVER, H_INT_LID,
+                      titulo=f"Caja {dia} - tapa {int(bw+LID_OVER)}x{int(bd+LID_OVER)}x{int(H_INT_LID)} mm"))
     guardar("distribucion.svg", build_distribucion())
-    print("Listo: 9 troqueles + distribucion.")
+    print("Listo: principal+tapa, 6 cuerpos + 6 tapas, distribucion (15 archivos).")
 
 
 if __name__ == "__main__":

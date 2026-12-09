@@ -55,11 +55,11 @@ def _hatch(x0, y0, x1, y1, n=4):
 def build(W, D, H, Hb=None, pd=12.0, ch=16.0, titulo="Caja ejemplo"):
     if Hb is None:
         Hb = round(0.9 * H, 1)                 # alto de la pestana B (pared interior)
-    tabLen = round(0.42 * min(W, D), 1)        # largo de la pestana lateral
-    tabOut = 16.0                              # cuanto sobresale la pestana
-    slotLen = tabLen + 4                        # ranura algo mayor
-    slotD = 5.0                                # grosor de ranura
-    slotIn = 10.0                              # separacion desde el borde interior
+    tabLen = round(min(0.5 * Hb, 0.32 * min(W, D)), 1)   # pestana: nunca mayor que el flap
+    tabOut = round(min(16.0, 0.16 * H), 1)               # cuanto sobresale
+    slotLen = round(min(tabLen + 4, Hb - 10), 1)         # ranura: siempre dentro del flap
+    slotD = 4.0                                          # grosor de ranura
+    slotIn = round(min(14.0, 0.12 * min(W, D)), 1)       # separacion desde el borde
 
     # lineas de la cruz
     x0, x1, x2, x3, x4, x5 = 0.0, Hb, Hb + H, Hb + H + W, Hb + 2 * H + W, 2 * Hb + 2 * H + W
@@ -73,8 +73,9 @@ def build(W, D, H, Hb=None, pd=12.0, ch=16.0, titulo="Caja ejemplo"):
     folds += [(x2, y2, x3, y2), (x2, y5, x3, y5)]        # 3A<->3B , 1A<->1B
     folds += [(x1, y3, x1, y4), (x4, y3, x4, y4)]        # 4A<->4B , 2A<->2B
     folds += [(x2, y1, x3, y1), (x2, y6, x3, y6)]        # 3B<->pdoble , 1B<->pdoble
-    # diagonales de gusset (45) en las 4 esquinas, del vertice interior al exterior
-    folds += [(x2, y3, x1, y2), (x3, y3, x4, y2), (x2, y4, x1, y5), (x3, y4, x4, y5)]
+    # diagonales de gusset (45) en las 4 esquinas; terminan en el chaflan (no lo invaden)
+    folds += [(x2, y3, x1 + ch / 2, y2 + ch / 2), (x3, y3, x4 - ch / 2, y2 + ch / 2),
+              (x2, y4, x1 + ch / 2, y5 - ch / 2), (x3, y4, x4 - ch / 2, y5 - ch / 2)]
     # bisagra de la gusset con la pared horizontal (4A arriba/abajo, 2A arriba/abajo)
     folds += [(x1, y3, x2, y3), (x3, y3, x4, y3)]        # (comparten linea con base<->3A? no: y3 x[x1,x2] y x[x3,x4])
     folds += [(x1, y4, x2, y4), (x3, y4, x4, y4)]
@@ -134,13 +135,15 @@ def build(W, D, H, Hb=None, pd=12.0, ch=16.0, titulo="Caja ejemplo"):
     cuts += [(x4, y5 - ch, x4, y4)]
     cuts += [(x4 - ch, y5, x4, y5 - ch)]
 
-    # rayado de gussets (triangulo que se pliega)
-    for (gx0, gy0, gx1, gy1) in [(x1, y2, x2, y3), (x3, y2, x4, y3), (x1, y4, x2, y5), (x3, y4, x4, y5)]:
-        for i in range(1, 4):
-            t = i / 4
-            hatch.append(_ln(gx0, gy0 + (gy1 - gy0) * t, gx0 + (gx1 - gx0) * t, gy1, C_HATCH, SW_HATCH)) if False else None
-    # (rayado simple diagonal)
-    hatch += []
+    # rayado de gussets: lineas paralelas a la diagonal (marca el triangulo que se pliega)
+    def ghatch(ix, iy, ox, oy, n=3):   # (ix,iy)=vertice interior, (ox,oy)=exterior
+        out = []
+        for i in range(1, n + 1):
+            t = i / (n + 1)
+            out.append(_ln(ix + (ox - ix) * t, iy, ix, iy + (oy - iy) * t, C_HATCH, SW_HATCH))
+        return out
+    hatch += ghatch(x2, y3, x1, y2) + ghatch(x3, y3, x4, y2)
+    hatch += ghatch(x2, y4, x1, y5) + ghatch(x3, y4, x4, y5)
 
     # ===================== ETIQUETAS =====================
     labels.append(_txt((x2 + x3) / 2, (y3 + y4) / 2 + 2, "BASE", FS + 3, weight="bold"))
