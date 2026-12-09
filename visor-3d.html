@@ -3,203 +3,131 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Visor 3D — Calendario de Adviento</title>
+<title>Calendario de Adviento — Vista 3D del proyecto</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #f4efe8; font-family: system-ui, sans-serif; color: #3a2e22; overflow: hidden; }
-  #c { display: block; width: 100vw; height: 100vh; }
-  #ui {
-    position: fixed; top: 12px; left: 12px; background: rgba(255,255,255,0.92);
-    border: 1px solid #e0d5c4; border-radius: 12px; padding: 12px 14px; max-width: 260px;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.08);
-  }
-  #ui h1 { font-size: 15px; margin: 0 0 2px; }
-  #ui p { font-size: 12px; margin: 0 0 10px; color: #7a6a56; }
-  .btn {
-    display: inline-block; font-size: 12px; padding: 7px 10px; margin: 3px 3px 0 0;
-    border: 1px solid #d8792e; border-radius: 8px; background: #fff; color: #b8571a;
-    cursor: pointer; user-select: none;
-  }
-  .btn:hover { background: #fdeee2; }
-  .btn.active { background: #d8792e; color: #fff; }
-  #row { margin-top: 10px; font-size: 11px; color: #7a6a56; }
-  #row label { display: block; margin-bottom: 4px; }
-  input[type=range] { width: 100%; }
-  #err { position: fixed; bottom: 12px; left: 12px; right: 12px; background: #fff3f3;
-    border: 1px solid #e3a; color: #a22; font-size: 12px; padding: 8px 12px; border-radius: 8px; display: none; }
-  #leg { position: fixed; bottom: 12px; right: 12px; background: rgba(255,255,255,0.92);
-    border: 1px solid #e0d5c4; border-radius: 10px; padding: 8px 12px; font-size: 11px; color: #7a6a56; }
+  html,body{margin:0;height:100%;background:#f4efe8;font-family:system-ui,sans-serif;color:#3a2e22;overflow:hidden}
+  #c{display:block;width:100vw;height:100vh}
+  #ui{position:fixed;top:12px;left:12px;background:rgba(255,255,255,.94);border:1px solid #e0d5c4;border-radius:12px;padding:12px 14px;max-width:300px;box-shadow:0 4px 16px rgba(0,0,0,.08)}
+  #ui h1{font-size:15px;margin:0 0 2px}
+  #ui p{font-size:12px;margin:0 0 8px;color:#7a6a56}
+  .row{margin:8px 0 2px;font-size:12px;font-weight:600;color:#5a4a36}
+  .btn{display:inline-block;font-size:12px;padding:7px 10px;margin:3px 3px 0 0;border:1px solid #d8792e;border-radius:8px;background:#fff;color:#b8571a;cursor:pointer;user-select:none}
+  .btn:hover{background:#fdeee2}.btn.active{background:#d8792e;color:#fff}
+  input[type=range]{width:100%}
+  #leg{position:fixed;bottom:12px;left:12px;right:12px;display:flex;gap:14px;flex-wrap:wrap;background:rgba(255,255,255,.93);border:1px solid #e0d5c4;border-radius:10px;padding:8px 12px;font-size:11px;color:#7a6a56}
+  .sw{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  #err{position:fixed;bottom:60px;left:12px;right:12px;background:#fff3f3;border:1px solid #e3a;color:#a22;font-size:12px;padding:8px 12px;border-radius:8px;display:none}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="ui">
-  <h1>Estuche — vista 3D</h1>
-  <p>Arrastra para rotar · rueda para acercar</p>
-  <div>
-    <span class="btn" id="bTapa">Mostrar tapa</span>
-    <span class="btn" id="bNum">Números</span>
-  </div>
-  <div id="row">
-    <label>Vista explotada</label>
-    <input type="range" id="explode" min="0" max="100" value="0">
-  </div>
-  <div id="row">
-    <span class="btn" id="bReset">Reiniciar vista</span>
-  </div>
+  <h1>Calendario de Adviento</h1>
+  <p>Caja principal 40×30×10 cm · 6 cajas internas · arrastra para rotar</p>
+  <div class="row">Separar cajas (ver distribución)</div>
+  <input type="range" id="explode" min="0" max="100" value="0">
+  <div><span class="btn" id="tapa">Mostrar tapa</span><span class="btn" id="reset">Reiniciar vista</span></div>
 </div>
-<div id="leg">Medidas: módulo 45 mm · base interior 180×180 · cajas alto 40 mm</div>
+<div id="leg"></div>
 <div id="err"></div>
 
 <script src="./lib/three.min.js"></script>
 <script src="./lib/OrbitControls.js"></script>
 <script>
-(function () {
-  if (!window.THREE) {
-    document.getElementById('err').style.display = 'block';
-    document.getElementById('err').textContent = 'No se pudo cargar Three.js (revisa tu conexión a internet).';
-    return;
-  }
+(function(){
+  if(!window.THREE){var e=document.getElementById('err');e.style.display='block';e.textContent='No se pudo cargar Three.js.';return;}
 
-  // --- Config (coincide con generar_plantillas.py) ---
-  const U = 45, H_INT = 40, H_BASE = 50, H_LID = 30, T = 2.5;
-  const INT = 4 * U;            // 180 base interior
-  const half = INT / 2;         // centrado en el origen
-
-  // Teselado 4x4: [x0, z0, w, d] en mm (esquina + tamaño)
-  const CAJAS = [
-    { n: 1, x: 0,   z: 0,   w: 2*U, d: 2*U, c: 0xF2C9A0 },
-    { n: 2, x: 2*U, z: 0,   w: 2*U, d: 1*U, c: 0xE9B7D0 },
-    { n: 3, x: 2*U, z: 1*U, w: 2*U, d: 1*U, c: 0xBFD9C9 },
-    { n: 4, x: 0,   z: 2*U, w: 1*U, d: 2*U, c: 0xC9C3E8 },
-    { n: 5, x: U,   z: 2*U, w: 3*U, d: 1*U, c: 0xF2D98C },
-    { n: 6, x: U,   z: 3*U, w: 3*U, d: 1*U, c: 0xA8C7E8 },
+  const U=50, MW=400, MD=300, Hm=100, Hi=90, Hlid=40, T=3, GAP=3;
+  // dia, col, row, wCols, hRows, color
+  const BOXES=[
+    {d:1,c:0,r:0,w:4,h:4,col:0xF2D9A6},
+    {d:2,c:4,r:0,w:4,h:2,col:0xE8B98A},
+    {d:3,c:4,r:2,w:4,h:2,col:0xD98E73},
+    {d:4,c:0,r:4,w:3,h:2,col:0xCBB07A},
+    {d:5,c:3,r:4,w:3,h:2,col:0xE6C7A3},
+    {d:6,c:6,r:4,w:2,h:2,col:0xCDB892},
   ];
 
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xf4efe8);
+  const scene=new THREE.Scene(); scene.background=new THREE.Color(0xf4efe8);
+  const canvas=document.getElementById('c');
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  const camera=new THREE.PerspectiveCamera(42,1,1,6000);
+  const camStart=new THREE.Vector3(360,420,520); camera.position.copy(camStart);
+  const controls=new THREE.OrbitControls(camera,renderer.domElement); controls.enableDamping=true; controls.target.set(0,20,0);
+  scene.add(new THREE.AmbientLight(0xffffff,.85));
+  const dl=new THREE.DirectionalLight(0xffffff,.55); dl.position.set(1,2,1.4); scene.add(dl);
+  const dl2=new THREE.DirectionalLight(0xffffff,.3); dl2.position.set(-1,1,-1); scene.add(dl2);
 
-  const canvas = document.getElementById('c');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-
-  const camera = new THREE.PerspectiveCamera(42, 1, 1, 6000);
-  const camStart = new THREE.Vector3(300, 300, 360);
-  camera.position.copy(camStart);
-
-  const controls = new THREE.OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true;
-  controls.target.set(0, 20, 0);
-
-  scene.add(new THREE.AmbientLight(0xffffff, 0.75));
-  const d1 = new THREE.DirectionalLight(0xffffff, 0.7); d1.position.set(1, 2, 1.5); scene.add(d1);
-  const d2 = new THREE.DirectionalLight(0xffffff, 0.35); d2.position.set(-1, 1, -1); scene.add(d2);
-
-  // --- Helper: bandeja (caja abierta por arriba) ---
-  function tray(w, d, h, t, color, opacity) {
-    const g = new THREE.Group();
-    const mat = new THREE.MeshLambertMaterial({
-      color, transparent: opacity < 1, opacity: opacity == null ? 1 : opacity, side: THREE.DoubleSide
-    });
-    const add = (gw, gh, gd, x, y, z) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(gw, gh, gd), mat);
-      m.position.set(x, y, z); g.add(m);
-      const e = new THREE.LineSegments(
-        new THREE.EdgesGeometry(m.geometry),
-        new THREE.LineBasicMaterial({ color: 0x5a4a38, transparent: true, opacity: 0.25 }));
-      e.position.copy(m.position); g.add(e);
-    };
-    add(w, t, d, 0, t/2, 0);                         // piso
-    add(w, h, t, 0, h/2, -d/2 + t/2);                // pared trasera
-    add(w, h, t, 0, h/2,  d/2 - t/2);                // pared frontal
-    add(t, h, d, -w/2 + t/2, h/2, 0);                // pared izq
-    add(t, h, d,  w/2 - t/2, h/2, 0);                // pared der
+  function mat(c,op){return new THREE.MeshLambertMaterial({color:c,transparent:op<1,opacity:op,side:THREE.DoubleSide});}
+  function box(parent,w,hgt,d,c,x,y,z,op){
+    const m=new THREE.Mesh(new THREE.BoxGeometry(w,hgt,d),mat(c,op===undefined?1:op));
+    m.position.set(x,y,z);
+    m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),new THREE.LineBasicMaterial({color:0x6a5a44,transparent:true,opacity:.35})));
+    parent.add(m); return m;
+  }
+  // bandeja abierta: base + 4 paredes
+  function tray(parent,w,d,hgt,c,op){
+    const g=new THREE.Group(); parent.add(g);
+    box(g,w,T,d,c,0,T/2,0,op);
+    box(g,w,hgt,T,c,0,hgt/2,-d/2+T/2,op);
+    box(g,w,hgt,T,c,0,hgt/2, d/2-T/2,op);
+    box(g,T,hgt,d,c,-w/2+T/2,hgt/2,0,op);
+    box(g,T,hgt,d,c, w/2-T/2,hgt/2,0,op);
     return g;
   }
-
-  // --- Número en sprite ---
-  function numberSprite(n, color) {
-    const cv = document.createElement('canvas'); cv.width = cv.height = 128;
-    const ctx = cv.getContext('2d');
-    ctx.fillStyle = 'rgba(255,255,255,0.0)'; ctx.fillRect(0,0,128,128);
-    ctx.fillStyle = '#5a4a38'; ctx.font = 'bold 86px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(String(n), 64, 70);
-    const tex = new THREE.CanvasTexture(cv);
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
-    sp.scale.set(26, 26, 1);
-    return sp;
+  function numTex(n){
+    const s=128,cv=document.createElement('canvas');cv.width=cv.height=s;const x=cv.getContext('2d');
+    x.clearRect(0,0,s,s);
+    x.fillStyle='#8a6d3b';x.font='bold 84px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';
+    x.fillText(String(n),s/2,s/2+4);
+    return new THREE.CanvasTexture(cv);
   }
 
-  const world = new THREE.Group(); scene.add(world);
+  const world=new THREE.Group(); scene.add(world);
 
-  // Base exterior
-  const base = tray(INT + 2*T, INT + 2*T, H_BASE, T, 0xffffff, 1);
-  base.position.set(0, 0, 0); base.position.x = 0; base.position.z = 0;
-  base.translateX(0);
-  world.add(base);
-  // centrar la base en el origen
-  base.position.set(0, 0, 0);
-  // (su geometría ya está centrada en x/z)
+  // ----- Caja principal (bandeja 400x300x100) -----
+  tray(world, MW, MD, Hm, 0xefe6d6, 1);
 
-  // Cajas internas sobre el piso de la base (y = T)
-  const innerBoxes = [];
-  const sprites = [];
-  CAJAS.forEach(b => {
-    const gap = 1.2;
-    const g = tray(b.w - gap, b.d - gap, H_INT, 1.6, b.c, 1);
-    const cx = b.x + b.w/2 - half;
-    const cz = b.z + b.d/2 - half;
-    g.position.set(cx, T, cz);
-    g.userData.baseY = T;
-    world.add(g); innerBoxes.push(g);
-    const sp = numberSprite(b.n, b.c);
-    sp.position.set(cx, T + H_INT + 10, cz);
-    sp.userData.baseY = T + H_INT + 10;
-    world.add(sp); sprites.push(sp);
+  // ----- 6 cajas internas segun distribucion -----
+  const inner=[];
+  BOXES.forEach(b=>{
+    const w=b.w*U-GAP, d=b.h*U-GAP;
+    const cx=b.c*U + b.w*U/2 - MW/2;
+    const cz=b.r*U + b.h*U/2 - MD/2;
+    const g=tray(world, w, d, Hi, b.col, 1);
+    g.position.set(cx, 0, cz);
+    const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:numTex(b.d),transparent:true}));
+    spr.scale.set(46,46,1); spr.position.set(cx, Hi+26, cz); world.add(spr);
+    inner.push({g,spr,cx,cz,baseY:0});
   });
 
-  // Tapa (cubre por arriba, abierta por abajo -> la hacemos como bandeja invertida)
-  const lid = tray(INT + 6, INT + 6, H_LID, T, 0xf6a35a, 0.5);
-  lid.rotation.x = Math.PI;             // invertir: tapa del "cap" arriba
-  lid.position.set(0, H_BASE + H_LID - 20, 0); // calza sobre la base
-  lid.visible = false;
-  world.add(lid);
+  // ----- Tapa (oculta por defecto) -----
+  const lid=tray(world, MW+6, MD+6, Hlid, 0xf3e9d8, 1);
+  lid.children.forEach(m=>{m.material.transparent=true;m.material.opacity=.55;});
+  lid.rotation.x=Math.PI;
+  lid.position.y=Hm+Hlid; lid.visible=false;
 
-  // --- UI ---
-  let showLid = false, showNum = true, explode = 0;
-  const bTapa = document.getElementById('bTapa');
-  const bNum = document.getElementById('bNum');
-  const bReset = document.getElementById('bReset');
-  const exEl = document.getElementById('explode');
-  bNum.classList.add('active');
-
-  bTapa.onclick = () => { showLid = !showLid; lid.visible = showLid; bTapa.classList.toggle('active', showLid); bTapa.textContent = showLid ? 'Ocultar tapa' : 'Mostrar tapa'; };
-  bNum.onclick = () => { showNum = !showNum; sprites.forEach(s => s.visible = showNum); bNum.classList.toggle('active', showNum); };
-  bReset.onclick = () => { camera.position.copy(camStart); controls.target.set(0,20,0); exEl.value = 0; applyExplode(0); };
-  exEl.oninput = () => applyExplode(+exEl.value / 100);
-
-  function applyExplode(f) {
-    explode = f;
-    innerBoxes.forEach((g, i) => {
-      const lift = f * (40 + i * 22);
-      g.position.y = g.userData.baseY + lift;
-      sprites[i].position.y = sprites[i].userData.baseY + lift;
+  // ----- Controles -----
+  const explode=document.getElementById('explode'), tapaBtn=document.getElementById('tapa'), resetBtn=document.getElementById('reset');
+  function applyExplode(){
+    const e=+explode.value/100;
+    inner.forEach((it,i)=>{
+      const lift=e*(70+i*26);
+      it.g.position.y=it.baseY+lift;
+      it.spr.position.y=Hi+26+lift;
     });
-    lid.position.y = (H_BASE + H_LID - 20) + f * 160;
   }
+  explode.oninput=applyExplode;
+  let lidOn=false;
+  tapaBtn.onclick=()=>{lidOn=!lidOn;lid.visible=lidOn;tapaBtn.classList.toggle('active',lidOn);tapaBtn.textContent=lidOn?'Ocultar tapa':'Mostrar tapa';};
+  resetBtn.onclick=()=>{explode.value=0;applyExplode();camera.position.copy(camStart);controls.target.set(0,20,0);};
 
-  // --- Loop + resize ---
-  function resize() {
-    const w = window.innerWidth, h = window.innerHeight;
-    renderer.setSize(w, h, false);
-    camera.aspect = w / h; camera.updateProjectionMatrix();
-  }
-  window.addEventListener('resize', resize); resize();
+  const leg=document.getElementById('leg');
+  leg.innerHTML=BOXES.map(b=>`<span><span class="sw" style="background:#${b.col.toString(16).padStart(6,'0')}"></span>Caja ${b.d} · ${b.w*U}×${b.h*U} mm</span>`).join('');
 
-  (function animate() {
-    requestAnimationFrame(animate);
-    controls.update();
-    renderer.render(scene, camera);
-  })();
+  function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}
+  function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+  addEventListener('resize',resize);resize();applyExplode();animate();
 })();
 </script>
 </body>
