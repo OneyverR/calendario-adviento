@@ -52,7 +52,8 @@ def _hatch(x0, y0, x1, y1, n=4):
     return out
 
 
-def build(W, D, H, Hb=None, pd=12.0, ch=16.0, titulo="Caja ejemplo"):
+def build(W, D, H, Hb=None, pd=12.0, ch=16.0, titulo="Caja ejemplo",
+          bg_fill=None, top_image=None, bleed=3.0, print_mode=False):
     if Hb is None:
         Hb = round(0.9 * H, 1)                 # alto de la pestana B (pared interior)
     tabLen = round(min(0.5 * Hb, 0.32 * min(W, D)), 1)   # pestana: nunca mayor que el flap
@@ -167,6 +168,38 @@ def build(W, D, H, Hb=None, pd=12.0, ch=16.0, titulo="Caja ejemplo"):
     # ===================== SVG =====================
     net_w, net_h = x5, y7
     svg_w, svg_h = net_w + 2 * PAD, net_h + TOP + BOT
+
+    # ----- MODO IMPRENTA: color a sangre + imagen en la base + solo corte/doblez -----
+    if print_mode:
+        defs = ""
+        art = [f'<rect x="{-bleed:.2f}" y="{-bleed:.2f}" width="{net_w + 2 * bleed:.2f}" '
+               f'height="{net_h + 2 * bleed:.2f}" fill="{bg_fill or "#ffffff"}"/>']
+        if top_image:
+            # imagen (retrato 3:4) en el panel BASE (apaisado): girar 90 para encajar sin deformar
+            defs = (f'<defs><clipPath id="bp"><rect x="{x2:.2f}" y="{y3:.2f}" '
+                    f'width="{W:.2f}" height="{D:.2f}"/></clipPath></defs>')
+            art.append(f'<g clip-path="url(#bp)">'
+                       f'<g transform="translate({x2:.2f},{y3:.2f}) translate({W:.2f},0) rotate(90)">'
+                       f'<image x="0" y="0" width="{D:.2f}" height="{W:.2f}" '
+                       f'preserveAspectRatio="xMidYMid slice" xlink:href="{top_image}"/></g></g>')
+        elp = [f'<g transform="translate({PAD:.2f},{TOP:.2f})">']
+        elp += art
+        for s in folds:
+            elp.append(_ln(*s, C_FOLD, SW_FOLD, dash="3 2"))
+        for s in cuts:
+            elp.append(_ln(*s, C_CUT, SW_CUT))
+        elp.append('</g>')
+        header = (_txt(PAD, 15, f"{titulo}", FS + 3, C_TEXT, "start", weight="bold") +
+                  _txt(PAD, 24, "IMPRIMIR AL 100% (mm). Negro = CORTE (troquel) - Azul punteado = HENDIDO (doblez) "
+                                f"- color a sangre {bleed:.0f} mm.", FS - 0.6, "#a33", "start"))
+        ly = svg_h - 12
+        legend = (_ln(PAD, ly, PAD + 12, ly, C_CUT, SW_CUT) + _txt(PAD + 15, ly + 1.6, "Corte", FS - .6, C_TEXT, "start") +
+                  _ln(PAD + 48, ly, PAD + 60, ly, C_FOLD, SW_FOLD, "3 2") + _txt(PAD + 63, ly + 1.6, "Doblez (hendido)", FS - .6, C_TEXT, "start"))
+        return (f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+                f'width="{svg_w:.2f}mm" height="{svg_h:.2f}mm" viewBox="0 0 {svg_w:.2f} {svg_h:.2f}">'
+                f'<rect width="{svg_w:.2f}" height="{svg_h:.2f}" fill="white"/>{defs}'
+                f'{header}{"".join(elp)}{legend}</svg>')
+
     el = [f'<g transform="translate({PAD:.2f},{TOP:.2f})">']
     el += hatch + dims
     for s in folds:
