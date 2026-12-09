@@ -32,7 +32,7 @@ gestionando esa correspondencia (su lado de 40 cm sobre el lado de 40 cm de la t
 de modo que calza exacta, sin recorte ni deformacion.
 
 ## Cajas internas (6)
-- Cada tapa lleva su **numero** recortado del diseno base (arte/cajas_internas_base.jpg).
+- Cada tapa lleva su **numero centrado** con arte vectorial uniforme (marco doble, ramas en las esquinas, copos y destellos), en la familia del diseno base (arte/cajas_internas_base.jpg). Generado por generar_arte_internas.py.
 - Colores (cuerpo y faldon): cajas **1, 3, 5 = verde #123F2A** ; cajas **2, 4, 6 = rojo #A0292A**.
 - Archivos: imprenta/interna_N_cuerpo.svg y imprenta/interna_N_tapa.svg (N = 1..6).
 - Medidas (cuerpo / tapa, mm):

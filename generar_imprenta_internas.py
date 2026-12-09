@@ -6,9 +6,9 @@ Elementos de IMPRENTA de las 6 cajas internas, con el diseno base entregado
   - Cuerpo reducido = celda - 10 mm; tapa = cuerpo + 4 mm (calza encima).
 Salidas en imprenta/  (interna_N_cuerpo.svg, interna_N_tapa.svg).
 """
-import base64
 import os
 from troquel_doble import build
+from generar_arte_internas import tapa_inner
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(BASE, "imprenta")
@@ -32,11 +32,6 @@ CAJAS = {
 }
 
 
-def datauri(path):
-    with open(path, "rb") as f:
-        return "data:image/jpeg;base64," + base64.b64encode(f.read()).decode("ascii")
-
-
 def guardar(nombre, contenido):
     with open(os.path.join(OUT, nombre), "w", encoding="utf-8") as f:
         f.write(contenido)
@@ -49,12 +44,12 @@ def main():
     for d, (cw, ch, color) in CAJAS.items():
         bw, bh = cw - BODY_MARGIN, ch - BODY_MARGIN          # cuerpo
         lw, lh = bw + LID_OVER, bh + LID_OVER                # tapa
-        uri = datauri(os.path.join(ARTE, f"caja{d}_tapa.jpg"))
+        arte = (tapa_inner(d, bw, bh, color), bw, bh)        # arte vectorial de la tapa
         guardar(f"interna_{d}_cuerpo.svg",
                 build(bw, bh, H_BODY, bg_fill=color, print_mode=True,
                       titulo=f"CAJA {d} - CUERPO ({int(bw)}x{int(bh)}x{int(H_BODY)} mm)"))
         guardar(f"interna_{d}_tapa.svg",
-                build(lw, lh, H_LID, bg_fill=color, top_image=uri, top_rotate=0, print_mode=True,
+                build(lw, lh, H_LID, bg_fill=color, top_svg=arte, print_mode=True,
                       titulo=f"CAJA {d} - TAPA (numero {d})"))
     print("Listo: 6 cuerpos + 6 tapas internas.")
 
