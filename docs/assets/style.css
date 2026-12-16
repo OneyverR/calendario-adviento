@@ -1,0 +1,124 @@
+/* Calendario de Adviento — web de pareja
+   Estilo: navideño moderno / minimal · mobile-first */
+
+:root{
+  --verde-0:#0b2317;      /* fondo oscuro */
+  --verde-1:#123f2a;      /* verde caja */
+  --verde-2:#1c5438;
+  --oro:#c2a35c;
+  --oro-claro:#e4cc86;
+  --rojo:#a0292a;
+  --tinta:#f4efe4;        /* texto claro */
+  --tinta-2:#aebcaf;      /* texto tenue */
+  --linea:rgba(194,163,92,.28);
+  --card:rgba(255,255,255,.035);
+  --sombra:0 18px 50px rgba(0,0,0,.45);
+  --serif:Georgia,"Times New Roman",serif;
+  --sans:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+  --r:18px;
+}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; min-height:100dvh;
+  font-family:var(--sans); color:var(--tinta);
+  background:
+    radial-gradient(130% 90% at 50% -10%, #17533700 0%, #0b231700 40%),
+    radial-gradient(120% 80% at 50% 0%, var(--verde-1) 0%, var(--verde-0) 60%, #071711 100%);
+  background-attachment:fixed;
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* nieve sutil */
+.snow{position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:0; opacity:.5}
+@media (prefers-reduced-motion:reduce){ .snow{display:none} }
+
+.wrap{
+  position:relative; z-index:1;
+  max-width:620px; margin:0 auto; padding:34px 22px 56px;
+  min-height:100dvh; display:flex; flex-direction:column;
+}
+
+/* encabezado */
+.kicker{
+  font-size:.72rem; letter-spacing:.32em; text-transform:uppercase;
+  color:var(--oro); margin:0 0 14px; font-weight:600;
+}
+.kicker::before{content:"✦  "; color:var(--oro); opacity:.8}
+
+h1{
+  font-family:var(--serif); font-weight:700; color:var(--tinta);
+  font-size:clamp(2rem,8vw,3rem); line-height:1.12; margin:.1em 0 .25em;
+}
+h1 .oro{color:var(--oro-claro)}
+.lead{color:var(--tinta-2); font-size:1.02rem; margin:0 0 6px}
+
+.hr{height:1px; background:linear-gradient(90deg,transparent,var(--linea),transparent); margin:26px 0}
+
+/* rejilla de cajas (portada) */
+.grid{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:6px}
+@media (max-width:420px){ .grid{gap:11px} }
+
+.tile{
+  position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  aspect-ratio:1/1; border-radius:var(--r); text-decoration:none;
+  background:var(--card); border:1px solid var(--linea);
+  color:var(--tinta); overflow:hidden; isolation:isolate;
+  transition:transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.tile.rojo{background:linear-gradient(160deg,#b33133,#7f2122)}
+.tile.verde{background:linear-gradient(160deg,#17533a,#0f3324)}
+.tile .num{font-family:var(--serif); font-size:2.4rem; font-weight:700; color:var(--oro-claro); line-height:1}
+.tile .lbl{font-size:.68rem; letter-spacing:.18em; text-transform:uppercase; color:var(--tinta-2); margin-top:6px}
+.tile::after{ /* marco dorado fino interior */
+  content:""; position:absolute; inset:8px; border:1px solid rgba(228,204,134,.35);
+  border-radius:calc(var(--r) - 8px); pointer-events:none;
+}
+.tile:hover,.tile:focus-visible{transform:translateY(-3px); border-color:var(--oro); box-shadow:var(--sombra); outline:none}
+
+/* ---- subpágina ---- */
+.topbar{display:flex; align-items:center; justify-content:space-between; margin-bottom:22px}
+.back{color:var(--tinta-2); text-decoration:none; font-size:.9rem; display:inline-flex; gap:6px; align-items:center}
+.back:hover{color:var(--oro-claro)}
+.counter{font-size:.75rem; letter-spacing:.2em; text-transform:uppercase; color:var(--oro)}
+
+.caja-num{font-family:var(--serif); font-size:clamp(3rem,16vw,5rem); color:var(--oro-claro); line-height:.9; margin:0}
+.caja-title{font-family:var(--serif); font-size:1.5rem; margin:.1em 0 1.1rem; color:var(--tinta)}
+
+/* escenario de video */
+.stage{
+  position:relative; width:100%; border-radius:var(--r); overflow:hidden;
+  background:#06130d; border:1px solid var(--linea); box-shadow:var(--sombra);
+}
+.stage video{display:block; width:100%; max-height:74dvh; background:#06130d; object-fit:contain}
+.stage .poster{display:block; width:100%}
+/* cinta "próximamente" para el placeholder */
+.soon{
+  position:absolute; top:12px; left:12px; z-index:2;
+  background:rgba(11,35,23,.78); color:var(--oro-claro);
+  border:1px solid var(--linea); border-radius:999px;
+  font-size:.72rem; letter-spacing:.12em; text-transform:uppercase; padding:6px 12px;
+  backdrop-filter:blur(4px);
+}
+
+.message{
+  margin-top:20px; padding:18px 20px; border-radius:var(--r);
+  background:var(--card); border:1px solid var(--linea); color:var(--tinta);
+}
+.message p{margin:.4em 0}
+.message .firma{color:var(--oro-claro); font-family:var(--serif); font-style:italic; margin-top:12px}
+
+/* navegación entre cajas */
+.pager{display:flex; justify-content:space-between; gap:10px; margin-top:26px}
+.pager a,.pager span{
+  flex:1; text-align:center; padding:12px 10px; border-radius:12px;
+  border:1px solid var(--linea); color:var(--tinta); text-decoration:none; font-size:.9rem;
+  background:var(--card); transition:border-color .18s, color .18s;
+}
+.pager a:hover{border-color:var(--oro); color:var(--oro-claro)}
+.pager .disabled{opacity:.35; pointer-events:none}
+
+footer{margin-top:auto; padding-top:34px; text-align:center; color:var(--tinta-2); font-size:.78rem}
+footer .corazon{color:var(--rojo)}

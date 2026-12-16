@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b2317">
+<title>Caja 4 · Lo que me haces sentir</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<canvas class="snow" aria-hidden="true"></canvas>
+<main class="wrap">
+  <div class="topbar">
+    <a class="back" href="index.html">&larr; Inicio</a>
+    <span class="counter">Caja 4 / 6</span>
+  </div>
+  <p class="caja-num">4</p>
+  <h2 class="caja-title">Lo que me haces sentir</h2>
+
+  <!-- El video aparece solo si existe docs/videos/caja4.mp4; si no, se ve el póster. -->
+  <div class="stage" data-video="videos/caja4.mp4" data-poster="assets/poster4.svg">
+    <span class="soon">Video próximamente</span>
+    <img class="poster" src="assets/poster4.svg" alt="Video de la caja 4 (próximamente)">
+  </div>
+
+  <div class="message">
+    <p>Aquí va un mensaje que acompaña al video. Puedes escribir unas líneas para leer antes o después de darle play. (Edita este texto)</p>
+    <p class="firma">&mdash; Con todo mi amor</p>
+  </div>
+
+  <nav class="pager">
+    <a href="caja3.html">&larr; Caja 3</a>
+    <a href="caja5.html">Caja 5 &rarr;</a>
+  </nav>
+  <footer>Hecho con <span class="corazon">&#9829;</span> &middot; 2026</footer>
+</main>
+<script src="assets/video-slot.js"></script>
+<script src="assets/snow.js"></script>
+</body>
+</html>
