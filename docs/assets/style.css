@@ -161,11 +161,11 @@ html.js .curtain{display:block; position:fixed; inset:0; z-index:60; pointer-eve
   animation:beat 1.5s ease-in-out infinite}
 @keyframes beat{0%,100%{transform:scale(1); opacity:.85} 50%{transform:scale(1.18); opacity:1}}
 
-.curtain.lift .panel.top{transform:translateY(-100%)}
-.curtain.lift .panel.bottom{transform:translateY(100%)}
-.curtain.lift .emblem{opacity:0}
-.curtain.cover{pointer-events:auto}
-.curtain.done{display:none}
+html.js .curtain.lift .panel.top{transform:translateY(-100%)}
+html.js .curtain.lift .panel.bottom{transform:translateY(100%)}
+html.js .curtain.lift .emblem{opacity:0}
+html.js .curtain.cover{pointer-events:auto}
+html.js .curtain.done{display:none}
 @media (prefers-reduced-motion:reduce){
   .curtain .panel{transition:transform .3s ease}
   .curtain .emblem .hc{animation:none}
