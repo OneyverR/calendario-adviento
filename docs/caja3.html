@@ -3,38 +3,40 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b2317">
+<meta name="theme-color" content="#071711">
 <title>Caja 3 · Un recuerdo nuestro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700;900&family=Great+Vibes&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
+<script>document.documentElement.className+=" js"</script>
 </head>
-<body>
+<body class="caja verde">
 <canvas class="snow" aria-hidden="true"></canvas>
-<main class="wrap">
-  <div class="topbar">
-    <a class="back" href="index.html">&larr; Inicio</a>
-    <span class="counter">Caja 3 / 6</span>
-  </div>
-  <p class="caja-num">3</p>
-  <h2 class="caja-title">Un recuerdo nuestro</h2>
-
-  <!-- El video aparece solo si existe docs/videos/caja3.mp4; si no, se ve el póster. -->
-  <div class="stage" data-video="videos/caja3.mp4" data-poster="assets/poster3.svg">
+<div class="topbar">
+  <a class="back" href="index.html">&larr; Inicio</a>
+  <span class="counter">Caja 3 / 6</span>
+</div>
+<section class="hero"><div>
+  <p class="script">Caja</p>
+  <p class="cnum">3</p>
+  <h1 class="ctitle">Un recuerdo nuestro</h1>
+  <div class="stagevid" data-video="videos/caja3.mp4" data-poster="assets/poster3.svg">
     <span class="soon">Video próximamente</span>
-    <img class="poster" src="assets/poster3.svg" alt="Video de la caja 3 (próximamente)">
+    <img class="poster" src="assets/poster3.svg" alt="Video de la caja 3">
+    <div class="veil"></div>
   </div>
-
-  <div class="message">
+  <p class="scrollhint">Desliza para leer &#8964;</p>
+</div></section>
+<section class="msg">
+  <div class="card reveal">
     <p>Aquí va un mensaje que acompaña al video. Puedes escribir unas líneas para leer antes o después de darle play. (Edita este texto)</p>
     <p class="firma">&mdash; Con todo mi amor</p>
   </div>
-
-  <nav class="pager">
-    <a href="caja2.html">&larr; Caja 2</a>
-    <a href="caja4.html">Caja 4 &rarr;</a>
-  </nav>
-  <footer>Hecho con <span class="corazon">&#9829;</span> &middot; 2026</footer>
-</main>
-<script src="assets/video-slot.js"></script>
+</section>
+<nav class="pager reveal">
+  <a href="caja2.html">&larr; Caja 2</a>
+  <a href="caja4.html">Caja 4 &rarr;</a>
+</nav>
 <script src="assets/snow.js"></script>
+<script src="assets/caja.js"></script>
 </body>
 </html>
