@@ -142,3 +142,31 @@ html.js body.ready .hero .ctitle,html.js body.ready .scrollhint{opacity:1; trans
   html.js .stagevid{transform:none; filter:none}
   html.js .stagevid .veil{opacity:0}
 }
+
+/* ===================== CORTINA DE TRANSICIÓN ===================== */
+/* Sin JS no existe (contenido visible). Con JS cubre y se "abre" al cargar,
+   y se cierra al navegar, para una transición cohesiva entre páginas. */
+.curtain{display:none}
+html.js .curtain{display:block; position:fixed; inset:0; z-index:60; pointer-events:none}
+.curtain .panel{position:absolute; left:0; right:0; height:50.5%;
+  background:linear-gradient(180deg,#0d2c1d,#071711);
+  transform:translateY(0); transition:transform .85s cubic-bezier(.76,0,.24,1)}
+.curtain .panel.top{top:0}
+.curtain .panel.bottom{bottom:0; background:linear-gradient(0deg,#0d2c1d,#071711)}
+.curtain .emblem{position:absolute; inset:0; margin:auto; width:72px; height:72px; z-index:2;
+  display:grid; place-items:center; opacity:1; transition:opacity .45s ease}
+.curtain .emblem::before{content:""; position:absolute; inset:0; border-radius:50%;
+  border:1px solid var(--linea)}
+.curtain .emblem .hc{color:var(--oro-claro); font-size:22px; line-height:1;
+  animation:beat 1.5s ease-in-out infinite}
+@keyframes beat{0%,100%{transform:scale(1); opacity:.85} 50%{transform:scale(1.18); opacity:1}}
+
+.curtain.lift .panel.top{transform:translateY(-100%)}
+.curtain.lift .panel.bottom{transform:translateY(100%)}
+.curtain.lift .emblem{opacity:0}
+.curtain.cover{pointer-events:auto}
+.curtain.done{display:none}
+@media (prefers-reduced-motion:reduce){
+  .curtain .panel{transition:transform .3s ease}
+  .curtain .emblem .hc{animation:none}
+}

@@ -43,6 +43,9 @@ FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
          '&family=Great+Vibes&display=swap" rel="stylesheet">')
 GSAP = ('<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>'
         '<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>')
+CURTAIN = ('<div class="curtain" aria-hidden="true">'
+           '<div class="panel top"></div><div class="panel bottom"></div>'
+           '<div class="emblem"><span class="hc">&#9829;</span></div></div>\n')
 
 
 def head(title):
@@ -75,7 +78,8 @@ def portada():
     tiles = "\n".join(
         f'        <a class="tile {"v" if COLOR[n]=="verde" else "r"}" href="caja{n}.html">{n}</a>'
         for n in range(1, 7))
-    return (head(f"{PORTADA_SCRIPT} {PORTADA_BIG} · Calendario de Adviento") + '>\n'
+    return (head(f"{PORTADA_SCRIPT} {PORTADA_BIG} · Calendario de Adviento") + ' class="portada">\n'
+            + CURTAIN +
             '<canvas class="snow" aria-hidden="true"></canvas>\n'
             '<div class="scroller"></div>\n'
             '<div class="stage">\n'
@@ -100,7 +104,8 @@ def portada():
             '  <div class="labels"><span class="l0 on">Inicio</span><span class="l1">Las cajas</span><span class="l2">Momentos</span></div>\n'
             '  <div class="track"><div class="fill"></div></div>\n'
             '</div>\n'
-            f'{GSAP}\n<script src="assets/snow.js"></script>\n<script src="assets/portada.js"></script>\n'
+            f'{GSAP}\n<script src="assets/transition.js"></script>\n'
+            '<script src="assets/snow.js"></script>\n<script src="assets/portada.js"></script>\n'
             '</body>\n</html>')
 
 
@@ -108,6 +113,7 @@ def subpagina(n):
     prev_href, prev_txt = (f"caja{n-1}.html", f"&larr; Caja {n-1}") if n > 1 else ("index.html", "&larr; Inicio")
     next_href, next_txt = (f"caja{n+1}.html", f"Caja {n+1} &rarr;") if n < 6 else ("index.html", "Inicio &rarr;")
     return (head(f"Caja {n} · {TITULOS[n]}") + f' class="caja {COLOR[n]}">\n'
+            + CURTAIN +
             '<canvas class="snow" aria-hidden="true"></canvas>\n'
             '<div class="topbar">\n'
             '  <a class="back" href="index.html">&larr; Inicio</a>\n'
@@ -132,6 +138,7 @@ def subpagina(n):
             '<nav class="pager reveal">\n'
             f'  <a href="{prev_href}">{prev_txt}</a>\n  <a href="{next_href}">{next_txt}</a>\n'
             '</nav>\n'
+            '<script src="assets/transition.js"></script>\n'
             '<script src="assets/snow.js"></script>\n<script src="assets/caja.js"></script>\n'
             '</body>\n</html>')
 

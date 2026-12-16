@@ -14,8 +14,8 @@ import segno
 BASE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(BASE, "qr")
 
-# URL base de la web publicada. Cada caja -> BASE_URL + "cajaN.html".
-# Prevista para GitHub Pages (repo OneyverR/calendario-adviento):
+# URL base de la web publicada. Cada caja -> BASE_URL + "?c=N" (entra por la
+# portada, que luego avanza sola a la caja). GitHub Pages (OneyverR/calendario-adviento):
 BASE_URL = "https://oneyverr.github.io/calendario-adviento/"
 
 VERDE = "#123f2a"
@@ -48,7 +48,9 @@ def main():
     print("Generando QR en:", OUT)
     print("BASE_URL:", BASE_URL)
     for n in range(1, 7):
-        url = BASE_URL + f"caja{n}.html"
+        # El QR entra por la portada (?c=N); la web muestra la intro y avanza
+        # sola a la caja con la transición de cortina.
+        url = BASE_URL + f"?c={n}"
         qr = segno.make(url, error="m")
         qr.save(os.path.join(OUT, f"caja{n}.svg"), scale=8, border=4, dark=COLOR[n])
         qr.save(os.path.join(OUT, f"caja{n}.png"), scale=12, border=4, dark=COLOR[n])
